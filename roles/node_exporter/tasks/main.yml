@@ -1,0 +1,39 @@
+---
+# The drop-in goes in before the package: the package starts the exporter on
+# install, and without the drop-in it would listen on every interface.
+- name: Create the node_exporter drop-in directory
+  become: true
+  ansible.builtin.file:
+    path: /etc/systemd/system/prometheus-node-exporter.service.d
+    state: directory
+    mode: "0755"
+
+- name: Set node_exporter's listen address
+  become: true
+  ansible.builtin.template:
+    src: listen.conf.j2
+    dest: /etc/systemd/system/prometheus-node-exporter.service.d/k0s.conf
+    mode: "0644"
+  notify: Reload systemd and restart node_exporter
+
+# Recommends pulls in prometheus-node-exporter-collectors (root timers for apt,
+# SMART and more). Not wanted yet.
+- name: Install node_exporter
+  become: true
+  ansible.builtin.apt:
+    name: prometheus-node-exporter
+    state: present
+    install_recommends: false
+    update_cache: true
+    cache_valid_time: 3600
+
+# On a first dry run the package is not installed, so this fails under --check
+# only; a real run installs it first.
+- name: Enable and start node_exporter
+  become: true
+  ansible.builtin.systemd_service:
+    name: prometheus-node-exporter
+    enabled: true
+    state: started
+    daemon_reload: true
+  ignore_errors: "{{ ansible_check_mode }}"

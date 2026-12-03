@@ -1,0 +1,7 @@
+# Rendered by k0s/infra roles/node_exporter; edits here are overwritten.
+# The package's unit runs `prometheus-node-exporter $ARGS`, with ARGS from
+# /etc/default/prometheus-node-exporter. Reset that file and set ARGS here, so
+# the package's conffile stays untouched and upgrades stay unattended.
+[Service]
+EnvironmentFile=
+Environment="ARGS=--web.listen-address={{ node_exporter_address }}:{{ node_exporter_port }}"

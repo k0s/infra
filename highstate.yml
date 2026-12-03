@@ -13,6 +13,8 @@
 #
 # Tags:
 #   base             - packages every machine has (any role)
+#   node_exporter    - Prometheus host metrics exporter (every host); loopback
+#                      unless node_exporter_address is set in the inventory
 #   restic          - versioned local + off-site backup; applied ONLY to hosts
 #                     in the backup_hosts group (k0s-infra-hosts.ini.example)
 #   forge            - GNOME tiling extension (desktop role)
@@ -87,6 +89,10 @@
   roles:
     - role: base
       tags: [base]
+    # Host metrics for the monitoring hub, on every host. Loopback by default;
+    # the untracked inventory opens it to the LAN where the hub scrapes it.
+    - role: node_exporter
+      tags: [node_exporter]
     # Backup is the one role that is not appropriate everywhere: it generates
     # a repo password, creates a local repository and installs timers that
     # mirror off-site. A machine that merely joins the sync mesh should not

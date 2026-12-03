@@ -1,0 +1,5 @@
+---
+# Where node_exporter listens. Loopback by default: a host the monitoring hub
+# scrapes over the LAN sets node_exporter_address in the untracked inventory.
+node_exporter_address: 127.0.0.1
+node_exporter_port: 9100
