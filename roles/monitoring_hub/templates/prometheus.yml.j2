@@ -1,0 +1,24 @@
+# Rendered by k0s/infra roles/monitoring_hub; edits here are overwritten.
+global:
+  scrape_interval: {{ monitoring_hub_prometheus_scrape_interval }}
+  evaluation_interval: {{ monitoring_hub_prometheus_scrape_interval }}
+
+rule_files:
+  - {{ monitoring_hub_dir }}/rules/*.yml
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["{{ monitoring_hub_prometheus_address }}:{{ monitoring_hub_prometheus_port }}"]
+        labels:
+          instance: "{{ monitoring_name | default(inventory_hostname) }}"
+          host: "{{ monitoring_name | default(inventory_hostname) }}"
+
+  # Target lists are files, re-read on change without a reload.
+  - job_name: node
+    file_sd_configs:
+      - files: ["{{ monitoring_hub_dir }}/targets/node.yml"]
+
+  - job_name: asp
+    file_sd_configs:
+      - files: ["{{ monitoring_hub_dir }}/targets/asp.yml"]

@@ -1,0 +1,89 @@
+---
+# Which hosts to scrape: the hub itself (over loopback), and every host whose
+# node_exporter listens beyond loopback. Hosts left on loopback (off-site
+# peers, hosts not yet opened) are skipped.
+- name: Choose the hosts to scrape
+  ansible.builtin.set_fact:
+    monitoring_hub_targets: >-
+      {{ monitoring_hub_targets | default([]) + [{
+           'name': item,
+           'host': hostvars[item].monitoring_name | default(item),
+           'address': '127.0.0.1' if item == inventory_hostname
+                      else hostvars[item].ansible_host | default(item),
+           'groups': hostvars[item].group_names }] }}
+  loop: "{{ groups['all'] | sort }}"
+  when: >-
+    item == inventory_hostname or
+    (hostvars[item].node_exporter_address | default('127.0.0.1')) not in monitoring_hub_loopback
+
+# promtool comes first, as its own package, so the config is validated before
+# Prometheus is installed and first started.
+- name: Install promtool
+  become: true
+  ansible.builtin.apt:
+    name: promtool
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create the hub's config directories
+  become: true
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "{{ monitoring_hub_dir }}"
+    - "{{ monitoring_hub_dir }}/targets"
+    - "{{ monitoring_hub_dir }}/rules"
+
+# Prometheus re-reads these on change; no reload.
+- name: Write the scrape targets
+  become: true
+  ansible.builtin.template:
+    src: "targets-{{ item }}.yml.j2"
+    dest: "{{ monitoring_hub_dir }}/targets/{{ item }}.yml"
+    mode: "0644"
+  loop: [node, asp]
+
+- name: Write the Prometheus config
+  become: true
+  ansible.builtin.template:
+    src: prometheus.yml.j2
+    dest: "{{ monitoring_hub_dir }}/prometheus.yml"
+    mode: "0644"
+    validate: promtool check config --syntax-only %s
+  notify: Reload Prometheus
+
+- name: Create the Prometheus drop-in directory
+  become: true
+  ansible.builtin.file:
+    path: /etc/systemd/system/prometheus.service.d
+    state: directory
+    mode: "0755"
+
+# Before the package, which starts Prometheus on install.
+- name: Point Prometheus at the hub's config
+  become: true
+  ansible.builtin.template:
+    src: prometheus.conf.j2
+    dest: /etc/systemd/system/prometheus.service.d/k0s.conf
+    mode: "0644"
+  notify: Reload systemd and restart Prometheus
+
+- name: Install Prometheus
+  become: true
+  ansible.builtin.apt:
+    name: prometheus
+    state: present
+    install_recommends: false
+
+# Fails under --check on a first dry run: the unit isn't installed yet.
+- name: Enable and start Prometheus
+  become: true
+  ansible.builtin.systemd_service:
+    name: prometheus
+    enabled: true
+    state: started
+    daemon_reload: true
+  ignore_errors: "{{ ansible_check_mode }}"

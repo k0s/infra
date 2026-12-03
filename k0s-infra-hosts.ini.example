@@ -78,3 +78,9 @@ CHANGEME samplemark_service_host=0.0.0.0
 # Loopback by default; set service_index_address=0.0.0.0 to show it to the LAN.
 [service_index_hosts]
 CHANGEME
+
+# roles/monitoring_hub: Prometheus (and later Grafana) on loopback, scraping every
+# host whose node_exporter_address is beyond loopback. One host. monitoring_name
+# sets the friendly name used in dashboards (default: the inventory name).
+[monitoring_hub]
+CHANGEME monitoring_name=CHANGEME

@@ -1,0 +1,7 @@
+# Rendered by k0s/infra roles/monitoring_hub from the inventory.
+{% for t in monitoring_hub_targets %}
+- targets: ["{{ t.address }}:{{ hostvars[t.name].node_exporter_port | default(monitoring_hub_node_port) }}"]
+  labels:
+    instance: "{{ t.host }}"
+    host: "{{ t.host }}"
+{% endfor %}

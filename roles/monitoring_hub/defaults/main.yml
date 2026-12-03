@@ -1,0 +1,17 @@
+---
+# The hub: Prometheus (and, later, Grafana) on hosts in monitoring_hub.
+monitoring_hub_prometheus_address: 127.0.0.1
+monitoring_hub_prometheus_port: 9090
+monitoring_hub_prometheus_retention: 60d
+monitoring_hub_prometheus_scrape_interval: 30s
+monitoring_hub_prometheus_tsdb_path: /var/lib/prometheus/metrics2
+monitoring_hub_dir: /etc/prometheus/k0s
+
+# Fallbacks for hosts whose inventory sets nothing (node_exporter's and
+# asp_service's defaults are not visible through another host's hostvars).
+monitoring_hub_node_port: 9100
+monitoring_hub_asp_port: 8765
+
+# Bind addresses that mean "this box only": such hosts are not scraped, except
+# the hub itself, which scrapes its own exporters over loopback.
+monitoring_hub_loopback: ["127.0.0.1", "localhost", "::1"]
