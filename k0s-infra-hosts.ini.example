@@ -14,6 +14,12 @@
 
 CHANGEME
 
+# Per-host values that belong to no group go here, above the first group: a
+# host line before any [group] sets variables without joining a group.
+# roles/node_exporter (every host) listens on loopback unless set here; open it
+# to the LAN on hosts a monitoring hub on another machine scrapes.
+#   CHANGEME node_exporter_address=0.0.0.0
+
 # roles/syncthing pairs and shares folders between every host in this group.
 # Each member needs its device ID pinned (`syncthing --device-id` on that
 # host) -- the pin is the trust decision. Run highstate.yml against the whole
