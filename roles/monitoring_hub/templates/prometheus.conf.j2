@@ -1,0 +1,6 @@
+# Rendered by k0s/infra roles/monitoring_hub; edits here are overwritten.
+# Replaces ARGS from /etc/default/prometheus, so the package's conffiles
+# (including /etc/prometheus/prometheus.yml) stay untouched.
+[Service]
+EnvironmentFile=
+Environment="ARGS=--config.file={{ monitoring_hub_dir }}/prometheus.yml --web.listen-address={{ monitoring_hub_prometheus_address }}:{{ monitoring_hub_prometheus_port }} --storage.tsdb.path={{ monitoring_hub_prometheus_tsdb_path }} --storage.tsdb.retention.time={{ monitoring_hub_prometheus_retention }}"
