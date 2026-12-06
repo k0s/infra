@@ -1,0 +1,33 @@
+---
+- name: Read installed package versions
+  ansible.builtin.package_facts:
+    manager: apt
+
+- name: Choose the package architecture
+  ansible.builtin.set_fact:
+    emx_arch: "{{ {'x86_64': 'amd64', 'aarch64': 'arm64'}[ansible_facts.architecture] }}"
+
+# Downloads, so skipped under --check; a dry run where emx is missing or older
+# shows these tasks skipped, not changed.
+- name: Install the pinned emx release
+  when:
+    - (ansible_facts.packages['emx'] | default([{}]))[0].version | default('') != emx_version
+    - not ansible_check_mode
+  become: true
+  block:
+    - name: Create the download directory
+      ansible.builtin.file:
+        path: "{{ emx_cache_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Download emx (pinned, checksum-verified)
+      ansible.builtin.get_url:
+        url: "https://github.com/emergingrobotics/emx/releases/download/v{{ emx_version }}/emx_{{ emx_version }}_linux_{{ emx_arch }}.deb"
+        dest: "{{ emx_cache_dir }}/emx_{{ emx_version }}_linux_{{ emx_arch }}.deb"
+        checksum: "sha256:{{ emx_sha256[emx_arch] }}"
+        mode: "0644"
+
+    - name: Install the emx package
+      ansible.builtin.apt:
+        deb: "{{ emx_cache_dir }}/emx_{{ emx_version }}_linux_{{ emx_arch }}.deb"
