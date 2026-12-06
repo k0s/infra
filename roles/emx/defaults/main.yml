@@ -1,0 +1,10 @@
+---
+# emx is installed from the pinned release's .deb, checked against the
+# release's published SHA-256 (checksums.txt). Bump the version and both
+# checksums together. Upstream does not yet run an apt repository, so there is
+# no source to add: the package is fetched and handed to apt directly.
+emx_version: "0.0.10"
+emx_sha256:
+  amd64: 7fb8e73ae4a4eb5a62f5e91a66a51475e550a0f2b9db4905c01eaf8d8de10224
+  arm64: 371008f17e9315a6899e754d48339ff92ecef525164351c3baa2a90275b0609a
+emx_cache_dir: /var/cache/emx
