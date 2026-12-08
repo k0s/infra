@@ -4,7 +4,7 @@ Prometheus's systemd exporter (Ubuntu's `prometheus-systemd-exporter`) on every
 host, reporting only the units the roles in `highstate.yml` install.
 
 - **System units:** `prometheus-systemd-exporter.service`, our own system unit
-  (the package ships only the binary), as the system user `prometheus-systemd-exporter`, on
+  (the package ships only the binary), as the system user `prom-systemd-exporter`, on
   port 9558.
 - **User units:** on hosts with user services (`asp_hosts`,
   `navidrome_mcp_hosts`, `samplemark_hosts`), a user unit of the same name on
