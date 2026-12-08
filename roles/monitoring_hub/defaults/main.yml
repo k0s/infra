@@ -1,5 +1,5 @@
 ---
-# The hub: Prometheus (and, later, Grafana) on hosts in monitoring_hub.
+# The hub: Prometheus and Grafana on hosts in monitoring_hub.
 monitoring_hub_prometheus_address: 127.0.0.1
 monitoring_hub_prometheus_port: 9090
 monitoring_hub_prometheus_retention: 60d
@@ -15,3 +15,12 @@ monitoring_hub_asp_port: 8765
 # Bind addresses that mean "this box only": such hosts are not scraped, except
 # the hub itself, which scrapes its own exporters over loopback.
 monitoring_hub_loopback: ["127.0.0.1", "localhost", "::1"]
+
+# Grafana, from Grafana's apt repo. The key is pinned by checksum: if the file
+# changes (Grafana extends its expiry, 2027-08-22, or rotates it), the run stops
+# at the key until the new file is checked and the checksum updated.
+monitoring_hub_grafana_address: 127.0.0.1
+monitoring_hub_grafana_port: 3000
+monitoring_hub_grafana_apt_key_url: https://apt.grafana.com/gpg.key
+monitoring_hub_grafana_apt_key_sha256: 3d4029689bc7e4444ec00abafa07f21e9c812b41f1123ab5bbe6f8c3e3f7ff8c
+monitoring_hub_grafana_dashboards_dir: /var/lib/grafana/dashboards/k0s

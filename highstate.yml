@@ -42,9 +42,10 @@
 #                      service_index_hosts group. --tags service_index_page
 #                      renders the page alone, without root
 #   monitoring_hub   - Prometheus (loopback) scraping every host's exporters,
-#                      targets generated from the inventory; applied ONLY to
-#                      hosts in the monitoring_hub group. --tags prometheus
-#                      for the Prometheus part alone
+#                      targets generated from the inventory, and Grafana
+#                      (loopback) with provisioned datasource and dashboards;
+#                      applied ONLY to hosts in the monitoring_hub group.
+#                      --tags prometheus or --tags grafana for one part
 #
 # syncthing shares folders with every other host in the syncthing_mesh
 # inventory group (see ~/web/k0s-infra-hosts.ini.example), via cross-host
@@ -158,8 +159,8 @@
       when: "'service_index_hosts' in group_names"
 
     # The monitoring hub: Prometheus scraping every host's exporters, targets
-    # from the inventory. Last: it reads the other roles' variables. Membership
-    # lives in the untracked inventory.
+    # from the inventory, and Grafana. Last: it reads the other roles'
+    # variables. Membership lives in the untracked inventory.
     - role: monitoring_hub
       tags: [monitoring_hub]
       when: "'monitoring_hub' in group_names"

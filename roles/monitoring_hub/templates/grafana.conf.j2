@@ -1,0 +1,13 @@
+# Rendered by k0s/infra roles/monitoring_hub; edits here are overwritten.
+# Settings by environment (GF_<SECTION>_<KEY>), so /etc/grafana/grafana.ini, a
+# file the package owns, stays untouched. __FILE reads a value from a file.
+[Service]
+Environment="GF_SERVER_HTTP_ADDR={{ monitoring_hub_grafana_address }}"
+Environment="GF_SERVER_HTTP_PORT={{ monitoring_hub_grafana_port }}"
+Environment="GF_SECURITY_ADMIN_PASSWORD__FILE=/etc/grafana/admin-password"
+Environment="GF_AUTH_ANONYMOUS_ENABLED=true"
+Environment="GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer"
+Environment="GF_ANALYTICS_REPORTING_ENABLED=false"
+Environment="GF_ANALYTICS_CHECK_FOR_UPDATES=false"
+Environment="GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES=false"
+Environment="GF_NEWS_NEWS_FEED_ENABLED=false"

@@ -1,0 +1,139 @@
+---
+# Grafana from Grafana's own apt repo. The package does not start Grafana on
+# install, and on every install or upgrade it resets /etc/grafana to
+# root:grafana, files 0640; files written here match, so upgrades don't show
+# up as changes on the next run.
+
+- name: Create the apt keyrings directory
+  become: true
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: "0755"
+
+# A new trust root, scoped to Grafana's repo only (signed-by). Pinned by checksum.
+- name: Install Grafana's apt key
+  become: true
+  ansible.builtin.get_url:
+    url: "{{ monitoring_hub_grafana_apt_key_url }}"
+    dest: /etc/apt/keyrings/grafana.asc
+    checksum: "sha256:{{ monitoring_hub_grafana_apt_key_sha256 }}"
+    mode: "0644"
+
+- name: Add Grafana's apt repository
+  become: true
+  ansible.builtin.deb822_repository:
+    name: grafana
+    types: deb
+    uris: https://apt.grafana.com
+    suites: stable
+    components: main
+    signed_by: /etc/apt/keyrings/grafana.asc
+
+# Read once, when Grafana first creates its database; later changes are ignored.
+- name: Generate the Grafana admin password (once)
+  become: true
+  ansible.builtin.shell:
+    cmd: umask 077 && mkdir -p /etc/grafana && openssl rand -base64 24 > /etc/grafana/admin-password
+    creates: /etc/grafana/admin-password
+
+- name: Create the Grafana drop-in directory
+  become: true
+  ansible.builtin.file:
+    path: /etc/systemd/system/grafana-server.service.d
+    state: directory
+    mode: "0755"
+
+- name: Configure Grafana by environment
+  become: true
+  ansible.builtin.template:
+    src: grafana.conf.j2
+    dest: /etc/systemd/system/grafana-server.service.d/k0s.conf
+    mode: "0644"
+  notify: Reload systemd and restart Grafana
+
+# Fails under --check on a first dry run: the repo was not really added.
+- name: Install Grafana
+  become: true
+  ansible.builtin.apt:
+    name: grafana
+    state: present
+    update_cache: true
+  ignore_errors: "{{ ansible_check_mode }}"
+
+# The grafana group exists only once the package is in, hence the check-mode
+# guards on the tasks below that name it.
+- name: Let Grafana read its admin password
+  become: true
+  ansible.builtin.file:
+    path: /etc/grafana/admin-password
+    owner: root
+    group: grafana
+    mode: "0640"
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Provision the Prometheus datasource
+  become: true
+  ansible.builtin.template:
+    src: datasource.yml.j2
+    dest: /etc/grafana/provisioning/datasources/k0s.yml
+    owner: root
+    group: grafana
+    mode: "0640"
+  notify: Reload systemd and restart Grafana
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Provision the dashboard folder
+  become: true
+  ansible.builtin.template:
+    src: dashboards.yml.j2
+    dest: /etc/grafana/provisioning/dashboards/k0s.yml
+    owner: root
+    group: grafana
+    mode: "0640"
+  notify: Reload systemd and restart Grafana
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Create the dashboards directory
+  become: true
+  ansible.builtin.file:
+    path: "{{ monitoring_hub_grafana_dashboards_dir }}"
+    state: directory
+    mode: "0755"
+
+# Grafana re-reads the directory on its own; no restart.
+- name: Install the dashboards
+  become: true
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ monitoring_hub_grafana_dashboards_dir }}/"
+    mode: "0644"
+  loop: "{{ query('ansible.builtin.fileglob', role_path ~ '/files/dashboards/*.json') }}"
+
+- name: Find installed dashboards
+  ansible.builtin.find:
+    paths: "{{ monitoring_hub_grafana_dashboards_dir }}"
+    patterns: "*.json"
+  register: monitoring_hub_installed_dashboards
+
+# A dashboard removed from the role is removed from Grafana.
+- name: Remove dashboards no longer in the role
+  become: true
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ monitoring_hub_installed_dashboards.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: >-
+    item.path | basename not in
+    query('ansible.builtin.fileglob', role_path ~ '/files/dashboards/*.json') | map('basename') | list
+
+- name: Enable and start Grafana
+  become: true
+  ansible.builtin.systemd_service:
+    name: grafana-server
+    enabled: true
+    state: started
+    daemon_reload: true
+  ignore_errors: "{{ ansible_check_mode }}"
