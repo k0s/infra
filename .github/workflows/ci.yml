@@ -21,3 +21,9 @@ jobs:
         run: ansible-lint
       - name: Syntax check highstate.yml
         run: ansible-playbook highstate.yml -i localhost.ini --syntax-check
+      - name: Prometheus rule unit tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends promtool \
+            || sudo apt-get install -y --no-install-recommends prometheus
+          promtool test rules roles/monitoring_hub/files/tests/*.yml

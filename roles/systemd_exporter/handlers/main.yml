@@ -1,0 +1,19 @@
+---
+# Both fail under --check on a first dry run, like "Enable and start".
+- name: Reload systemd and restart the systemd exporter
+  become: true
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+    name: prometheus-systemd-exporter
+    state: restarted
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Restart the user systemd exporter
+  ansible.builtin.systemd_service:
+    scope: user
+    daemon_reload: true
+    name: prometheus-systemd-exporter
+    state: restarted
+  environment:
+    XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts.user_uid }}"
+  ignore_errors: "{{ ansible_check_mode }}"

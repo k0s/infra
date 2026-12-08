@@ -36,11 +36,22 @@ the inventory, and Prometheus re-reads them on change.
   `node_exporter_address` is beyond loopback (see `roles/node_exporter`).
   Hosts left on loopback are not scraped.
 - `asp`: asp on the hub, over loopback, when the hub is in `asp_hosts`.
+- `systemd`: the same hosts' systemd exporters (`roles/systemd_exporter`),
+  label `scope` `system` or `user`; user exporters where a host has user services.
 
 `monitoring_name` on a host's inventory line sets the `host` and `instance`
 labels (default: the inventory name). To add a host: set its
-`node_exporter_address`, run `--tags node_exporter` on it, then
+`node_exporter_address`, run `--tags node_exporter,systemd_exporter` on it, then
 `--tags monitoring_hub` on the hub.
+
+## Declared units
+
+`rules/declared.yml` is rendered from the inventory and
+`systemd_exporter_units`: a `k0s_declared_unit{host,name,scope}` series per unit
+each scraped host should run. `files/rules/k0s_units.yml` records
+`k0s_declared_unit_up`: 1 if active, 0 otherwise or not reported. Its test runs in
+CI: `promtool test rules roles/monitoring_hub/files/tests/*.yml`. The System story
+dashboard shows it.
 
 `--tags prometheus` or `--tags grafana` applies one part alone.
 

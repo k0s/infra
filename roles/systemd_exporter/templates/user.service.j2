@@ -1,0 +1,12 @@
+# Rendered by k0s/infra roles/systemd_exporter; edits here are overwritten.
+[Unit]
+Description=Prometheus exporter for systemd units (user units)
+
+[Service]
+ExecStart=/usr/bin/prometheus-systemd-exporter --web.listen-address={{ systemd_exporter_address }}:{{ systemd_exporter_user_port }} --systemd.collector.user "--systemd.collector.unit-include={{ systemd_exporter_user_include }}" --systemd.collector.enable-restart-count
+NoNewPrivileges=true
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=default.target

@@ -15,6 +15,9 @@
 #   base             - packages every machine has (any role)
 #   node_exporter    - Prometheus host metrics exporter (every host); loopback
 #                      unless node_exporter_address is set in the inventory
+#   systemd_exporter - Prometheus exporter for the units the roles install
+#                      (every host; user units where there are user services);
+#                      listens where node_exporter does
 #   emx              - emx, a terminal editor, from its pinned release .deb
 #                      (every host)
 #   restic          - versioned local + off-site backup; applied ONLY to hosts
@@ -100,6 +103,10 @@
     # the untracked inventory opens it to the LAN where the hub scrapes it.
     - role: node_exporter
       tags: [node_exporter]
+    # The state of the units the roles below install (systemd_exporter_units),
+    # on every host; listens where node_exporter does.
+    - role: systemd_exporter
+      tags: [systemd_exporter]
     - role: emx
       tags: [emx]
     # Backup is the one role that is not appropriate everywhere: it generates

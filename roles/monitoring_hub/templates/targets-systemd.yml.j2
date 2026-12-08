@@ -1,0 +1,12 @@
+# Rendered by k0s/infra roles/monitoring_hub from the inventory: each scraped
+# host's system-unit exporter, and its user-unit exporter where it has user
+# services (roles/systemd_exporter).
+{% set user_groups = systemd_exporter_units | selectattr('scope', 'eq', 'user') | map(attribute='group') | list %}
+{% for t in monitoring_hub_targets %}
+- targets: ["{{ t.address }}:{{ hostvars[t.name].systemd_exporter_port | default(systemd_exporter_port) }}"]
+  labels: {instance: "{{ t.host }}", host: "{{ t.host }}", scope: system}
+{%   if t.groups | intersect(user_groups) %}
+- targets: ["{{ t.address }}:{{ hostvars[t.name].systemd_exporter_user_port | default(systemd_exporter_user_port) }}"]
+  labels: {instance: "{{ t.host }}", host: "{{ t.host }}", scope: user}
+{%   endif %}
+{% endfor %}

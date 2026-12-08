@@ -1,0 +1,20 @@
+# Rendered by k0s/infra roles/monitoring_hub from the inventory and
+# roles/systemd_exporter's systemd_exporter_units: one series per scraped host
+# and unit it should run. Edits here are overwritten.
+groups:
+  - name: k0s_declared_units
+    rules:
+{% for t in monitoring_hub_targets %}
+{%   set ns = namespace(units=[]) %}
+{%   for e in systemd_exporter_units if e.group == 'all' or e.group in t.groups %}
+{%     for u in e.units %}
+{%       set ns.units = ns.units + [e.scope ~ ' ' ~ u] %}
+{%     endfor %}
+{%   endfor %}
+{%   for su in ns.units | unique | sort %}
+{%     set scope, unit = su.split(' ') %}
+      - record: k0s_declared_unit
+        expr: vector(1)
+        labels: {host: "{{ t.host }}", name: "{{ unit }}", scope: {{ scope }}}
+{%   endfor %}
+{% endfor %}

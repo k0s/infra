@@ -1,0 +1,13 @@
+---
+# Copied by k0s/infra roles/monitoring_hub; edits here are overwritten.
+# Tested by files/tests/k0s_units_test.yml (promtool test rules).
+groups:
+  - name: k0s_units
+    rules:
+      # 1 if a declared unit is active, 0 if it is in any other state or not
+      # exported at all (including when its host is down). M2 alerts on == 0.
+      - record: k0s_declared_unit_up
+        expr: >-
+          max by (host, name, scope) (systemd_unit_state{state="active"})
+            and on (host, name, scope) k0s_declared_unit
+          or on (host, name, scope) (k0s_declared_unit * 0)
