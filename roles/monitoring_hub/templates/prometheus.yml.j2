@@ -22,3 +22,7 @@ scrape_configs:
   - job_name: asp
     file_sd_configs:
       - files: ["{{ monitoring_hub_dir }}/targets/asp.yml"]
+
+  - job_name: systemd
+    file_sd_configs:
+      - files: ["{{ monitoring_hub_dir }}/targets/systemd.yml"]

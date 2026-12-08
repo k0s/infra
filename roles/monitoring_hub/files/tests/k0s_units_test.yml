@@ -1,0 +1,40 @@
+---
+# promtool test rules roles/monitoring_hub/files/tests/k0s_units_test.yml
+rule_files:
+  - ../rules/k0s_units.yml
+evaluation_interval: 30s
+tests:
+  - interval: 30s
+    input_series:
+      - series: 'k0s_declared_unit{host="a", name="x.service", scope="system"}'
+        values: '1x4'
+      - series: 'k0s_declared_unit{host="a", name="y.service", scope="system"}'
+        values: '1x4'
+      - series: 'k0s_declared_unit{host="a", name="z.service", scope="user"}'
+        values: '1x4'
+      - series: 'k0s_declared_unit{host="a", name="t.timer", scope="system"}'
+        values: '1x4'
+      # x is active, y has failed, z is not exported at all, t is a waiting
+      # timer (state active), w is running but not declared.
+      - series: 'systemd_unit_state{host="a", instance="a", job="systemd", name="x.service", scope="system", state="active", type="simple"}'
+        values: '1x4'
+      - series: 'systemd_unit_state{host="a", instance="a", job="systemd", name="y.service", scope="system", state="active", type="simple"}'
+        values: '0x4'
+      - series: 'systemd_unit_state{host="a", instance="a", job="systemd", name="y.service", scope="system", state="failed", type="simple"}'
+        values: '1x4'
+      - series: 'systemd_unit_state{host="a", instance="a", job="systemd", name="t.timer", scope="system", state="active"}'
+        values: '1x4'
+      - series: 'systemd_unit_state{host="a", instance="a", job="systemd", name="w.service", scope="system", state="active", type="simple"}'
+        values: '1x4'
+    promql_expr_test:
+      - expr: k0s_declared_unit_up
+        eval_time: 1m
+        exp_samples:
+          - labels: 'k0s_declared_unit_up{host="a", name="x.service", scope="system"}'
+            value: 1
+          - labels: 'k0s_declared_unit_up{host="a", name="y.service", scope="system"}'
+            value: 0
+          - labels: 'k0s_declared_unit_up{host="a", name="z.service", scope="user"}'
+            value: 0
+          - labels: 'k0s_declared_unit_up{host="a", name="t.timer", scope="system"}'
+            value: 1

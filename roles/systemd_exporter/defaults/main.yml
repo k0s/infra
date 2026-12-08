@@ -1,0 +1,31 @@
+---
+# Listen like node_exporter: loopback unless the inventory opens the host.
+systemd_exporter_address: "{{ node_exporter_address | default('127.0.0.1') }}"
+systemd_exporter_port: 9558
+systemd_exporter_user_port: 9559
+
+# The login account, for unit names that carry it. The same on every host.
+systemd_exporter_login_user: "{{ ansible_facts.user_id }}"
+
+# Units the roles in highstate.yml install, by inventory group ("all": every
+# host). Each host's exporter reports these and nothing else; the monitoring
+# hub expects them. Keep in step with the roles: a role that adds a unit adds
+# it here.
+systemd_exporter_units:
+  - group: all
+    scope: system
+    units:
+      - prometheus-node-exporter.service
+      - prometheus-systemd-exporter.service
+      - "syncthing@{{ systemd_exporter_login_user }}.service"
+  - {group: monitoring_hub, scope: system, units: [prometheus.service, grafana-server.service]}
+  - {group: web_hosts, scope: system, units: [k0sNgin.service]}
+  - {group: tunnel_hosts, scope: system, units: [cloudflared.service]}
+  - {group: media_hosts, scope: system, units: [navidrome.service]}
+  - group: backup_hosts
+    scope: system
+    units: [restic-backup.timer, restic-check.timer, restic-offsite.timer]
+  - {group: service_index_hosts, scope: system, units: [service-index.service]}
+  - {group: navidrome_mcp_hosts, scope: user, units: [navidrome-mcp.service, prometheus-systemd-exporter.service]}
+  - {group: asp_hosts, scope: user, units: [asp.service, prometheus-systemd-exporter.service]}
+  - {group: samplemark_hosts, scope: user, units: [samplemark.service, prometheus-systemd-exporter.service]}
