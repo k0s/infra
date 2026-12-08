@@ -5,7 +5,10 @@ After=network-online.target
 Wants=network-online.target
 
 [Service]
-DynamicUser=yes
+# A static system user, not DynamicUser: dbus-daemon does not resolve dynamic
+# users and resets their connections to the system bus.
+User={{ systemd_exporter_system_user }}
+Group={{ systemd_exporter_system_user }}
 ExecStart=/usr/bin/prometheus-systemd-exporter --web.listen-address={{ systemd_exporter_address }}:{{ systemd_exporter_port }} "--systemd.collector.unit-include={{ systemd_exporter_include }}" --systemd.collector.enable-restart-count
 NoNewPrivileges=true
 ProtectSystem=strict

@@ -19,7 +19,8 @@
   when: systemd_exporter_user_units | length > 0
 
 # Ubuntu's package is the binary alone: no unit, no user. The units below are
-# ours; the system one runs as a throwaway user (DynamicUser).
+# ours. The system one runs as a static system user: with DynamicUser,
+# dbus-daemon resets the exporter's connection to the system bus.
 - name: Install the systemd exporter
   become: true
   ansible.builtin.apt:
@@ -27,6 +28,17 @@
     state: present
     update_cache: true
     cache_valid_time: 3600
+
+- name: Create the exporter's system user
+  become: true
+  ansible.builtin.user:
+    name: "{{ systemd_exporter_system_user }}"
+    system: true
+    create_home: false
+    home: /nonexistent
+    shell: /usr/sbin/nologin
+    comment: Prometheus systemd exporter
+  notify: Reload systemd and restart the systemd exporter
 
 - name: Install the system unit
   become: true
