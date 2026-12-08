@@ -4,6 +4,9 @@ systemd_exporter_address: "{{ node_exporter_address | default('127.0.0.1') }}"
 systemd_exporter_port: 9558
 systemd_exporter_user_port: 9559
 
+# The system unit's account (a static system user; see tasks/main.yml).
+systemd_exporter_system_user: prometheus-systemd-exporter
+
 # The login account, for unit names that carry it. The same on every host.
 systemd_exporter_login_user: "{{ ansible_facts.user_id }}"
 
