@@ -7,6 +7,25 @@ The monitoring hub, on hosts in the `monitoring_hub` group (one host).
   Configured by a systemd drop-in written before install; the package's
   `/etc/default/prometheus` and `/etc/prometheus/prometheus.yml` are untouched.
   The hub's config lives in `/etc/prometheus/k0s/`.
+- **Grafana** (Grafana's apt repo, key pinned by checksum) on `127.0.0.1:3000`.
+  Anonymous visitors may view; the admin password is generated once into
+  `/etc/grafana/admin-password`. Settings by environment in a systemd drop-in;
+  `/etc/grafana/grafana.ini` is untouched. Usage reporting and update checks off.
+
+## Grafana provisioning
+
+From files, never the UI or the API:
+
+- Datasource `Prometheus`, uid `k0s-prometheus`, the hub's Prometheus; not
+  editable in the UI.
+- Dashboards: every `files/dashboards/*.json` is copied to
+  `/var/lib/grafana/dashboards/k0s/` and loaded into the `k0s` folder, read-only
+  in the UI. A dashboard removed from the role is removed from the hub. How to
+  change one: [`files/dashboards/README.md`](files/dashboards/README.md).
+
+When Grafana extends or rotates its apt key (it expires 2027-08-22), the key
+task fails on the checksum: check the new key's fingerprint against Grafana's
+announcement, then update `monitoring_hub_grafana_apt_key_sha256`.
 
 ## Targets
 
@@ -23,7 +42,7 @@ labels (default: the inventory name). To add a host: set its
 `node_exporter_address`, run `--tags node_exporter` on it, then
 `--tags monitoring_hub` on the hub.
 
-`--tags prometheus` applies the Prometheus part alone.
+`--tags prometheus` or `--tags grafana` applies one part alone.
 
 ## Check
 
@@ -31,4 +50,7 @@ labels (default: the inventory name). To add a host: set its
 systemctl status prometheus
 promtool check config /etc/prometheus/k0s/prometheus.yml
 curl -s localhost:9090/api/v1/targets | python3 -c 'import json,sys; [print(t["labels"]["job"], t["labels"]["host"], t["health"]) for t in json.load(sys.stdin)["data"]["activeTargets"]]'
+systemctl status grafana-server
+curl -s localhost:3000/api/health                     # "database": "ok"
+curl -s localhost:3000/api/datasources/uid/k0s-prometheus/health   # needs admin
 ```

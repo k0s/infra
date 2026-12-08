@@ -1,0 +1,12 @@
+# Rendered by k0s/infra roles/monitoring_hub; edits here are overwritten.
+# Grafana loads every JSON file in the directory into the k0s folder, and
+# re-checks it every few seconds. Read-only in the UI: change the JSON in the
+# role instead (see files/dashboards/README.md).
+apiVersion: 1
+providers:
+  - name: k0s
+    folder: k0s
+    type: file
+    allowUiUpdates: false
+    options:
+      path: {{ monitoring_hub_grafana_dashboards_dir }}

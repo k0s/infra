@@ -1,0 +1,10 @@
+# Rendered by k0s/infra roles/monitoring_hub; edits here are overwritten.
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: k0s-prometheus
+    type: prometheus
+    access: proxy
+    url: http://{{ monitoring_hub_prometheus_address }}:{{ monitoring_hub_prometheus_port }}
+    isDefault: true
+    editable: false
