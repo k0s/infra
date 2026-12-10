@@ -23,6 +23,10 @@ scrape_configs:
     file_sd_configs:
       - files: ["{{ monitoring_hub_dir }}/targets/asp.yml"]
 
+  - job_name: k0sngin
+    file_sd_configs:
+      - files: ["{{ monitoring_hub_dir }}/targets/k0sngin.yml"]
+
   - job_name: systemd
     file_sd_configs:
       - files: ["{{ monitoring_hub_dir }}/targets/systemd.yml"]

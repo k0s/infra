@@ -1,0 +1,10 @@
+# Rendered by k0s/infra roles/monitoring_hub from the inventory. k0sNgin's
+# metrics listener is on loopback, so it is scraped where it runs on the hub.
+{% if inventory_hostname in groups['web_hosts'] | default([]) %}
+- targets: ["127.0.0.1:{{ k0sngin_service_metrics_port | default(monitoring_hub_k0sngin_port) }}"]
+  labels:
+    instance: "{{ monitoring_name | default(inventory_hostname) }}"
+    host: "{{ monitoring_name | default(inventory_hostname) }}"
+{% else %}
+[]
+{% endif %}

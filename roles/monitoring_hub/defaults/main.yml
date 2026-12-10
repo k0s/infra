@@ -11,6 +11,7 @@ monitoring_hub_dir: /etc/prometheus/k0s
 # asp_service's defaults are not visible through another host's hostvars).
 monitoring_hub_node_port: 9100
 monitoring_hub_asp_port: 8765
+monitoring_hub_k0sngin_port: 9180
 
 # Bind addresses that mean "this box only": such hosts are not scraped, except
 # the hub itself, which scrapes its own exporters over loopback.

@@ -44,7 +44,7 @@
     src: "targets-{{ item }}.yml.j2"
     dest: "{{ monitoring_hub_dir }}/targets/{{ item }}.yml"
     mode: "0644"
-  loop: [node, asp, systemd]
+  loop: [node, asp, k0sngin, systemd]
 
 # Rules are read on reload. The declared units come from the inventory and
 # roles/systemd_exporter's systemd_exporter_units.
