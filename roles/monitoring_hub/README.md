@@ -36,6 +36,8 @@ the inventory, and Prometheus re-reads them on change.
   `node_exporter_address` is beyond loopback (see `roles/node_exporter`).
   Hosts left on loopback are not scraped.
 - `asp`: asp on the hub, over loopback, when the hub is in `asp_hosts`.
+- `k0sngin`: k0sNgin's metrics listener on the hub, over loopback, when the hub
+  is in `web_hosts` (`roles/k0sngin_service`).
 - `systemd`: the same hosts' systemd exporters (`roles/systemd_exporter`),
   label `scope` `system` or `user`; user exporters where a host has user services.
 

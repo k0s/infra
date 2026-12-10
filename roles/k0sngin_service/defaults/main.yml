@@ -1,6 +1,13 @@
 ---
 k0sngin_service_top_level: "{{ ansible_facts.env.HOME }}/web/site"
 k0sngin_service_venv: "{{ ansible_facts.env.HOME }}/src/k0sNgin/.venv"
+
+# Prometheus metrics, on a listener of k0sNgin's own (K0SNGIN_METRICS_*).
+# Loopback: roles/monitoring_hub scrapes it where the hub serves the site.
+# Paths are whitespace-separated patterns: exact, or a prefix ending in "*".
+k0sngin_service_metrics_address: 127.0.0.1
+k0sngin_service_metrics_port: 9180
+k0sngin_service_metrics_paths: "/*"
 # k0sngin_service_user is deliberately NOT defaulted here — it comes from
 # ~/web/k0s-infra-vars.yml (see k0s-infra-vars.yml.example). It's host
 # account data, not generic logic; the role fails fast if it's missing.
