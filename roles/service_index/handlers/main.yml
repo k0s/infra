@@ -1,6 +1,8 @@
 ---
+# Like the enable task: on a first dry run the unit does not exist yet.
 - name: Reload systemd and restart the service index
   become: true
+  ignore_errors: "{{ ansible_check_mode }}"
   ansible.builtin.systemd_service:
     daemon_reload: true
     name: service-index
