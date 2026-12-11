@@ -49,6 +49,33 @@ service_index_known:
     group: asp_hosts
     port: "{{ asp_service_port | default(8765) }}"
     address: 127.0.0.1
+  - name: Grafana
+    description: dashboards
+    group: monitoring_hub
+    port: "{{ monitoring_hub_grafana_port | default(3000) }}"
+    address: "{{ monitoring_hub_grafana_address | default('127.0.0.1') }}"
+  - name: Prometheus
+    description: metrics store and queries
+    group: monitoring_hub
+    port: "{{ monitoring_hub_prometheus_port | default(9090) }}"
+    address: "{{ monitoring_hub_prometheus_address | default('127.0.0.1') }}"
+  # Exporters: every host has node_exporter and systemd_exporter, so no group.
+  - name: node_exporter
+    description: host metrics
+    port: "{{ node_exporter_port | default(9100) }}"
+    address: "{{ node_exporter_address | default('127.0.0.1') }}"
+    path: /metrics
+  - name: systemd_exporter
+    description: unit state metrics
+    port: "{{ systemd_exporter_port | default(9558) }}"
+    address: "{{ systemd_exporter_address | default(node_exporter_address | default('127.0.0.1')) }}"
+    path: /metrics
+  - name: k0sNgin metrics
+    description: the website's request metrics
+    group: web_hosts
+    port: "{{ k0sngin_service_metrics_port | default(9180) }}"
+    address: "{{ k0sngin_service_metrics_address | default('127.0.0.1') }}"
+    path: /metrics
 
 # Services no role here manages, set per host in the untracked inventory, e.g.
 #   service_index_extra='[{"name": "Example", "port": 9000}]'

@@ -1,5 +1,9 @@
 {# Rendered by k0s/infra roles/service_index; edits here are overwritten. #}
 {% set host = ansible_facts.hostname %}
+{# A page served on loopback is only ever read on the box, so its box-only
+   links always answer: never grey them. 127.0.1.1 (the hostname's address on
+   Debian/Ubuntu) counts, so http://<host>/ works on the box. #}
+{% set page_local = service_index_address is match('127\\.|localhost$|::1$') %}
 {% set ns = namespace(lan=[], local=[]) %}
 {% for s in service_index_known + service_index_extra %}
 {%   if s.group is not defined or s.group in group_names %}
@@ -62,7 +66,7 @@ a:hover { text-decoration: underline; }
     u.port = a.dataset.port; u.pathname = a.dataset.path; u.search = ""; u.hash = "";
     a.href = u.href;
   });
-  if (["localhost", "127.0.0.1", "[::1]"].indexOf(location.hostname) < 0) {
+  if ({{ 'false' if page_local else 'true' }} && ["localhost", "127.0.0.1", "[::1]"].indexOf(location.hostname) < 0) {
     var l = document.getElementById("local");
     if (l) { l.classList.add("away"); document.getElementById("away").hidden = false; }
   }
