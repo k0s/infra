@@ -12,7 +12,6 @@ Environment="K0SNGIN_RATE_LIMIT=600"
 Environment="K0SNGIN_LINKS={{ links_file }}"
 Environment="K0SNGIN_METRICS_ADDRESS={{ k0sngin_service_metrics_address }}"
 Environment="K0SNGIN_METRICS_PORT={{ k0sngin_service_metrics_port }}"
-Environment="K0SNGIN_METRICS_PATHS={{ k0sngin_service_metrics_paths }}"
 ExecStart={{ k0sngin_service_venv }}/bin/uvicorn k0sngin.main:app --reload
 Restart=on-failure
 RestartSec=5s
