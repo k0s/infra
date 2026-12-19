@@ -1,0 +1,51 @@
+---
+# Keep evidence of a kernel crash across the reboot that follows it, on a
+# machine where nobody is watching the console.
+#
+# The pieces already exist on a stock Ubuntu UEFI install: the efi_pstore
+# backend writes the last kernel messages to an EFI variable at panic, and
+# systemd-pstore.service moves them to /var/lib/systemd/pstore/ on the next
+# boot. What is missing is a panic. A machine that *freezes* never panics by
+# default: the lockup detectors only log, and the log cannot reach disk. This
+# role makes lockups panic and makes a panic reboot, so a freeze leaves a
+# record and the machine comes back on its own.
+#
+# Limits: a fault that stops the NMI watchdog too (some memory-controller or
+# firmware hangs) still leaves nothing. netconsole would add a second channel
+# but needs a NIC driver with netpoll, which iwlwifi lacks. kdump is the
+# heavier alternative and reserves RAM.
+#
+# Verify after applying, at the machine, because it crashes the kernel:
+#   echo c | sudo tee /proc/sysrq-trigger
+# Expect a reboot about crash_capture_panic_reboot_seconds later, then a new
+# directory under /var/lib/systemd/pstore/ holding the dmesg of the crash.
+# Writing to /proc/sysrq-trigger works whatever kernel.sysrq is set to.
+
+- name: Check for the EFI pstore backend
+  ansible.builtin.stat:
+    path: /sys/module/efi_pstore
+  register: crash_capture_efi_pstore
+
+- name: Warn when there is nowhere to record a panic
+  ansible.builtin.debug:
+    msg: >-
+      /sys/module/efi_pstore is absent, so a panic leaves no record on this
+      host (not booted via UEFI, or the module is not loaded). The reboot on
+      panic still applies.
+  when: not crash_capture_efi_pstore.stat.exists
+
+- name: Make lockups panic and panics reboot
+  ansible.builtin.template:
+    src: 60-crash-capture.conf.j2
+    dest: /etc/sysctl.d/60-crash-capture.conf
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+  notify: Load crash_capture sysctls
+
+- name: Archive pstore records at boot
+  ansible.builtin.systemd:
+    name: systemd-pstore.service
+    enabled: true
+  become: true

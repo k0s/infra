@@ -1,0 +1,5 @@
+---
+- name: Load crash_capture sysctls
+  ansible.builtin.command: sysctl --load /etc/sysctl.d/60-crash-capture.conf
+  become: true
+  changed_when: true

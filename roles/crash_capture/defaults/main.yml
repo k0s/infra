@@ -1,0 +1,12 @@
+---
+# Panic when the NMI watchdog sees a CPU stuck with interrupts off (a hard
+# lockup). Without this the kernel only logs a warning, which never reaches
+# disk on a machine that is frozen.
+crash_capture_hardlockup_panic: 1
+
+# Panic when a CPU has not scheduled for ~20 s (a soft lockup). Turn this off
+# on a host that legitimately stalls under heavy load.
+crash_capture_softlockup_panic: 1
+
+# Seconds after a panic before the kernel reboots itself; 0 means never.
+crash_capture_panic_reboot_seconds: 10
