@@ -44,6 +44,9 @@
 #                      page + system unit); applied ONLY to hosts in the
 #                      service_index_hosts group. --tags service_index_page
 #                      renders the page alone, without root
+#   crash_capture    - make kernel lockups panic and panics reboot, so pstore
+#                      keeps a record of a freeze; applied ONLY to hosts in the
+#                      crash_capture_hosts group
 #   monitoring_hub   - Prometheus (loopback) scraping every host's exporters,
 #                      targets generated from the inventory, and Grafana
 #                      (loopback) with provisioned datasource and dashboards;
@@ -168,6 +171,12 @@
     # The monitoring hub: Prometheus scraping every host's exporters, targets
     # from the inventory, and Grafana. Last: it reads the other roles'
     # variables. Membership lives in the untracked inventory.
+    # Unattended machines that have frozen: turn a lockup into a recorded
+    # panic and a reboot. Not fleet-wide, since a reboot on a soft lockup is
+    # the wrong trade on a workstation that stalls under load.
+    - role: crash_capture
+      tags: [crash_capture]
+      when: "'crash_capture_hosts' in group_names"
     - role: monitoring_hub
       tags: [monitoring_hub]
       when: "'monitoring_hub' in group_names"

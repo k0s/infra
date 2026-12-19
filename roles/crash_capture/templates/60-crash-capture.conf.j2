@@ -1,0 +1,5 @@
+# Managed by k0s/infra roles/crash_capture. Local edits are overwritten.
+# Turn a frozen kernel into a panic, so pstore records it, then reboot.
+kernel.hardlockup_panic = {{ crash_capture_hardlockup_panic }}
+kernel.softlockup_panic = {{ crash_capture_softlockup_panic }}
+kernel.panic = {{ crash_capture_panic_reboot_seconds }}

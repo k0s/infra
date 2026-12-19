@@ -84,3 +84,8 @@ CHANGEME
 # sets the friendly name used in dashboards (default: the inventory name).
 [monitoring_hub]
 CHANGEME monitoring_name=CHANGEME
+
+# roles/crash_capture is applied ONLY to hosts in this group: unattended
+# machines where a freeze should become a recorded panic and a reboot.
+[crash_capture_hosts]
+CHANGEME
