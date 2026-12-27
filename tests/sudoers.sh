@@ -13,6 +13,7 @@ useradd --create-home --shell /bin/bash --groups sudo,docker,lxd tester
 echo 'tester:correct horse' | chpasswd
 install -m 0600 -o tester /dev/null /home/tester/pass
 echo 'correct horse' > /home/tester/pass
+cp /etc/sudoers /tmp/shipped
 sed -i 's/^%sudo.*/%sudo   ALL=(ALL:ALL) NOPASSWD: ALL/' /etc/sudoers
 
 as_tester() { su - tester -c "$1"; }
@@ -29,6 +30,7 @@ play --check --diff
 as_tester 'sudo -n true' || fail "--check changed something"
 
 play --diff
+cmp /etc/sudoers /tmp/shipped || fail "/etc/sudoers differs from the one Ubuntu ships"
 as_tester 'sudo -n true' 2>/dev/null && fail "sudo still needs no password"
 as_tester 'sudo -S true < ~/pass' || fail "sudo refuses the right password"
 as_tester 'id -nG' | grep -qwE 'docker|lxd' && fail "still in a root-equivalent group"
@@ -38,8 +40,9 @@ as_tester 'id -nG' | grep -qw sudo || fail "lost the sudo group"
 out=$(as_tester "sudo -n $allowed" 2>&1 || true)
 echo "allowed command: $out"
 grep -qi 'password\|authentication' <<<"$out" && fail "the listed command asks for a password"
-as_tester 'sudo -n /usr/bin/systemctl restart other' 2>&1 | grep -qi 'password\|authentication' \
-  || fail "an unlisted command does not ask for a password"
+out=$(as_tester 'sudo -n /usr/bin/systemctl restart other' 2>&1 || true)
+echo "unlisted command: $out"
+grep -qi 'password\|authentication' <<<"$out" || fail "an unlisted command does not ask for a password"
 
 # This run has to answer sudo's password prompt, and should change nothing.
 play | tee /tmp/second

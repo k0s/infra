@@ -71,7 +71,7 @@
   vars: *groups
 
 # Restores the line Ubuntu ships, so the package's conffile is unmodified again.
-- name: Require a password of the sudo group
+- name: Require a password of the sudo group  # noqa: no-tabs
   ansible.builtin.replace:
     path: /etc/sudoers
     regexp: '^%sudo[ \t]+ALL[ \t]*=[ \t]*\(ALL(?:[ \t]*:[ \t]*ALL)?\)[ \t]*NOPASSWD:[ \t]*ALL[ \t]*$'
