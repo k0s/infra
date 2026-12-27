@@ -1,0 +1,4 @@
+# Managed by k0s/infra roles/sudoers. Commands that need no password.
+{% for command in sudoers_nopasswd_commands %}
+{{ sudoers_user }} ALL=(root) NOPASSWD: {{ command }}
+{% endfor %}

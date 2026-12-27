@@ -52,6 +52,9 @@
 #                      (loopback) with provisioned datasource and dashboards;
 #                      applied ONLY to hosts in the monitoring_hub group.
 #                      --tags prometheus or --tags grafana for one part
+#   sudoers          - sudo asks for a password, except for commands listed per
+#                      host in the inventory; leaves the docker and lxd groups
+#                      (every host). Read roles/sudoers/tasks/main.yml first
 #
 # syncthing shares folders with every other host in the syncthing_mesh
 # inventory group (see ~/web/k0s-infra-hosts.ini.example), via cross-host
@@ -180,3 +183,7 @@
     - role: monitoring_hub
       tags: [monitoring_hub]
       when: "'monitoring_hub' in group_names"
+    # Last, so a wrong --ask-become-pass password shows up here and not halfway
+    # through the other roles the first time sudo starts to need one.
+    - role: sudoers
+      tags: [sudoers]

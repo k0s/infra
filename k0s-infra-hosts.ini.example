@@ -89,3 +89,7 @@ CHANGEME monitoring_name=CHANGEME
 # machines where a freeze should become a recorded panic and a reboot.
 [crash_capture_hosts]
 CHANGEME
+
+# roles/sudoers runs on every host. List the exact commands a host may run as
+# root without a password, if any, as a host variable:
+# CHANGEME sudoers_nopasswd_commands='["/usr/bin/systemctl restart CHANGEME"]'

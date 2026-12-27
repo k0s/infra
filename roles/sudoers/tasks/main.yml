@@ -1,0 +1,100 @@
+---
+# Root takes a password: no blanket NOPASSWD in sudoers, and no membership in
+# groups that amount to root. Exceptions are exact commands, per host.
+#
+# Before applying, open a root shell (sudo -i) on the host and keep it open
+# until `sudo -k; sudo true` accepts the password in another terminal.
+#
+# --ask-become-pass sends ONE password to every host in the run. Where hosts
+# have different passwords, run them one at a time with --limit.
+#
+# Leaving a group does not affect sessions already running; reboot to be sure.
+
+- name: Read the account's password status
+  ansible.builtin.command:
+    argv: [passwd, --status, "{{ sudoers_user }}"]
+  become: true
+  register: sudoers_password_status
+  changed_when: false
+  check_mode: false
+
+- name: Refuse to continue without a usable password
+  ansible.builtin.assert:
+    that: sudoers_password_status.stdout.split()[1] == 'P'
+    fail_msg: >-
+      {{ sudoers_user }} has no usable password on this host, so requiring one
+      would lock them out of sudo. Set one with passwd first.
+    quiet: true
+
+- name: Allow the listed commands without a password
+  ansible.builtin.template:
+    src: sudoers.j2
+    dest: /etc/sudoers.d/90-k0s-nopasswd
+    owner: root
+    group: root
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s
+  become: true
+  when: sudoers_nopasswd_commands | length > 0
+
+- name: Remove the drop-in where no command is listed
+  ansible.builtin.file:
+    path: /etc/sudoers.d/90-k0s-nopasswd
+    state: absent
+  become: true
+  when: sudoers_nopasswd_commands | length == 0
+
+- name: Read group memberships
+  ansible.builtin.getent:
+    database: group
+
+- name: Report the root-equivalent groups to leave
+  ansible.builtin.debug:
+    msg: "{{ sudoers_user }} leaves: {{ sudoers_groups_to_leave | join(', ') or 'nothing' }}"
+  vars: &groups
+    sudoers_groups_to_leave: >-
+      {{ sudoers_drop_groups
+         | select('in', ansible_facts.getent_group)
+         | select('in', ansible_facts.getent_group | dict2items
+                        | selectattr('value.2', 'defined')
+                        | selectattr('value.2', 'search', '(^|,)' ~ (sudoers_user | regex_escape) ~ '(,|$)')
+                        | map(attribute='key'))
+         | list }}
+
+# Skipped under --check, like any command; the report above says what it would do.
+- name: Leave the root-equivalent groups
+  ansible.builtin.command:
+    argv: [gpasswd, --delete, "{{ sudoers_user }}", "{{ item }}"]
+  become: true
+  changed_when: true
+  loop: "{{ sudoers_groups_to_leave }}"
+  vars: *groups
+
+# Restores the line Ubuntu ships, so the package's conffile is unmodified again.
+- name: Require a password of the sudo group
+  ansible.builtin.replace:
+    path: /etc/sudoers
+    regexp: '^%sudo[ \t]+ALL[ \t]*=[ \t]*\(ALL(?:[ \t]*:[ \t]*ALL)?\)[ \t]*NOPASSWD:[ \t]*ALL[ \t]*$'
+    replace: "%sudo\tALL=(ALL:ALL) ALL"
+    validate: /usr/sbin/visudo -cf %s
+  become: true
+
+# Catches a blanket rule this role does not know about, such as a hand-made
+# drop-in. Skipped under --check, where the change above has not happened.
+- name: List what the account may run
+  ansible.builtin.command:
+    argv: [sudo, --list, --other-user, "{{ sudoers_user }}"]
+  become: true
+  register: sudoers_effective
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Check that no blanket passwordless rule remains
+  ansible.builtin.assert:
+    that: sudoers_effective.stdout is not search('NOPASSWD:\s*ALL')
+    fail_msg: >-
+      Something in /etc/sudoers or /etc/sudoers.d still gives {{ sudoers_user }}
+      passwordless root. Find it with `sudo grep -rn NOPASSWD /etc/sudoers
+      /etc/sudoers.d` and remove it with visudo.
+    quiet: true
+  when: not ansible_check_mode

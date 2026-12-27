@@ -31,6 +31,7 @@ roles/
   asp_service/         # asp, the file pipeline, as a user service (one host)
   samplemark_service/  # samplemark, audio clips marked from a phone, as a user service
   service_index/       # a port-80 page linking the host's web services
+  sudoers/             # sudo asks for a password; no docker/lxd group (any role)
   crash_capture/       # lockups panic, panics reboot, pstore keeps the record
   grub_display/        # pin GRUB's mode so a marginal display stays visible
   remote_unlock/       # SSH in the initramfs, to unlock an encrypted root
@@ -158,8 +159,10 @@ don't remove other packages) — but if a run needs undoing:
 ## CI
 
 GitHub Actions runs `yamllint`, `ansible-lint` (`basic` profile), and an
-Ansible syntax-check on every push/PR — static checks only. Real functional
-testing happens against real hosts (Puffin, pop-os), not CI runners.
+Ansible syntax-check on every push/PR. Those are static checks: real functional
+testing happens against real hosts (Puffin, pop-os), not CI runners. The one
+exception is `roles/sudoers`, where a mistake means losing root:
+[`tests/sudoers.sh`](tests/sudoers.sh) applies it in a throwaway container.
 
 ## Privacy
 
