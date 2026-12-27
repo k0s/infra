@@ -16,7 +16,7 @@ this fits with dotfiles (`k0s/config`) and sync/backup.
 ```
 highstate.yml            # applies everything — the single entry point
 unattended-boot.yml       # opt-in: make boot survive an unreliable display
-inventory.ini             # remote/server host(s)
+inventory.ini             # localhost; the base for k0s-infra-hosts.ini
 localhost.ini              # ansible_connection=local, for running against the box itself
 k0s-infra-vars.yml.example # template for the untracked ~/web/k0s-infra-vars.yml
 links.json.example         # template for the untracked ~/web/links.json
@@ -71,9 +71,9 @@ permanently. Three untracked files on the control host hold that data:
   [`links.json.example`](links.json.example) there and fill it in.
 - **`~/web/k0s-infra-hosts.ini`** — real internal hostnames (an off-site
   backup peer, other LAN machines), passed as a second `-i` alongside
-  `inventory.ini` rather than folded into it. `inventory.ini`'s `k0s.org` is
-  already a public domain name and stays tracked; internal topology doesn't,
-  even though it's just inventory syntax rather than a role variable. Copy
+  `inventory.ini` rather than folded into it. `inventory.ini` holds only
+  `localhost`; internal topology isn't tracked, even though it's just inventory
+  syntax rather than a role variable. Copy
   [`k0s-infra-hosts.ini.example`](k0s-infra-hosts.ini.example) there and fill
   it in. Usage:
   `ansible-playbook -i inventory.ini -i ~/web/k0s-infra-hosts.ini highstate.yml --limit <host> ...`
