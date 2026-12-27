@@ -27,3 +27,15 @@ jobs:
           sudo apt-get install -y --no-install-recommends promtool \
             || sudo apt-get install -y --no-install-recommends prometheus
           promtool test rules roles/monitoring_hub/files/tests/*.yml
+
+  # Getting this role wrong locks people out of sudo, so it is applied for real,
+  # on the release the hosts run (sudo there is sudo-rs).
+  sudoers:
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Ansible and sudo
+        run: apt-get update && apt-get install -y --no-install-recommends ansible-core sudo sudo-rs systemd
+      - name: Apply roles/sudoers and check the result
+        run: tests/sudoers.sh

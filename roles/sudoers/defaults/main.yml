@@ -1,0 +1,14 @@
+---
+# The account whose privileges this role manages: whoever Ansible logs in as.
+sudoers_user: "{{ ansible_facts.user_id }}"
+
+# Exact commands sudoers_user may run as root without a password. Give the full
+# path and every argument; sudo matches them literally. Set per host in the
+# untracked inventory. Empty removes the drop-in.
+sudoers_nopasswd_commands: []
+
+# Groups sudoers_user must not be in, because membership is root without a
+# password: either daemon will start a container with / mounted. Use sudo instead.
+sudoers_drop_groups:
+  - docker
+  - lxd
