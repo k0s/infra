@@ -9,6 +9,10 @@ ansible-playbook -i localhost.ini highstate.yml --tags base --ask-become-pass
 
 Override the set with `base_packages`.
 
+General command-line tools belong here too (`pandoc`, for one): anything wanted at
+a prompt on every machine that no other role owns. Add it to `base_packages` in
+`defaults/main.yml`. A package only one service needs goes in that service's role.
+
 ## Why this exists
 
 These packages get installed by hand during bootstrap. This role does not replace
