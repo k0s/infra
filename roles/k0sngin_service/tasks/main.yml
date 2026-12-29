@@ -8,20 +8,21 @@
 #
 # It also installs the application the unit runs, if it is missing: without
 # it the unit crash-loops with status=203/EXEC (found 2026-10-12 on two hosts
-# that had the unit but no checkout). Install only -- an existing checkout or
-# virtualenv is left alone, so this never redeploys or moves a dev branch.
+# that had the unit but no checkout). An existing checkout or virtualenv is left
+# alone, so this never redeploys or moves a dev branch -- unless the host sets
+# k0sngin_service_update, and then every run brings it to the latest main.
 
 - name: Check for the k0sNgin virtualenv
   ansible.builtin.stat:
     path: "{{ k0sngin_service_venv }}/bin/uvicorn"
   register: k0sngin_service_venv_check
 
-# Everything in this block downloads or builds, so it is skipped under --check
-# (get_url would not fetch, and the steps after it would fail on the missing
-# file). A dry run shows it as skipped on a host that needs the install.
-- name: Install the k0sNgin application
+# These download or build, so they are skipped under --check (get_url would not
+# fetch, and the steps after it would fail on the missing file). A dry run shows
+# them as skipped on a host that needs the install.
+- name: Get uv and the k0sNgin application
   when:
-    - not k0sngin_service_venv_check.stat.exists
+    - not k0sngin_service_venv_check.stat.exists or k0sngin_service_update | bool
     - not ansible_check_mode
   block:
     - name: Create the uv directory
@@ -51,12 +52,31 @@
         version: main
         update: false
 
-    - name: Build the virtualenv from uv.lock
-      ansible.builtin.command:
-        cmd: "{{ k0sngin_service_uv_dir }}/uv-{{ k0sngin_service_uv_target }}/uv sync --frozen"
-        chdir: "{{ k0sngin_service_src }}"
-        creates: "{{ k0sngin_service_venv }}/bin/uvicorn"
-      notify: Reload systemd and restart k0sNgin
+# Fails, rather than overwrite, if the checkout has local changes. Runs under
+# --check too, where it reports whether there is a newer version.
+- name: Update k0sNgin to the latest main
+  ansible.builtin.git:
+    repo: "{{ k0sngin_service_repo }}"
+    dest: "{{ k0sngin_service_src }}"
+    version: main
+    force: false
+  when:
+    - k0sngin_service_update | bool
+    - k0sngin_service_venv_check.stat.exists
+  notify: Reload systemd and restart k0sNgin
+
+# Every run on a host that updates, so that a run which stopped after the
+# update above is finished by the next one. uv changes nothing if in step.
+- name: Build the virtualenv from uv.lock
+  ansible.builtin.command:
+    cmd: "{{ k0sngin_service_uv_dir }}/uv-{{ k0sngin_service_uv_target }}/uv sync --frozen"
+    chdir: "{{ k0sngin_service_src }}"
+  register: k0sngin_service_sync
+  changed_when: k0sngin_service_sync.stderr is search('(?m)^(Installed|Uninstalled) ')
+  when:
+    - not k0sngin_service_venv_check.stat.exists or k0sngin_service_update | bool
+    - not ansible_check_mode
+  notify: Reload systemd and restart k0sNgin
 
 - name: Render k0sNgin systemd service
   become: true
