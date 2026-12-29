@@ -7,3 +7,4 @@ Type=oneshot
 EnvironmentFile=/etc/restic/backup.env
 ExecStart=/etc/restic/backup.sh
 ExecStartPost=/usr/bin/restic forget --tag mesh --keep-daily 7 --keep-weekly 4 --keep-monthly 12 --keep-yearly 3 --prune
+ExecStopPost=-/etc/restic/record-result.sh backup {{ restic_metrics_dir }}

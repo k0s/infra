@@ -3,3 +3,10 @@
 # scrapes over the LAN sets node_exporter_address in the untracked inventory.
 node_exporter_address: 127.0.0.1
 node_exporter_port: 9100
+
+# Directories of *.prom files to serve, written by other roles' jobs. Empty
+# means the package's default. Setting any replaces that default, so it is
+# listed again beside roles/restic's (restic_metrics_dir there).
+node_exporter_textfile_dirs: >-
+  {{ ['/var/lib/prometheus/node-exporter', '/var/lib/restic-metrics']
+     if 'backup_hosts' in group_names else [] }}

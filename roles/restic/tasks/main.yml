@@ -86,6 +86,22 @@
     mode: "0755"
   become: true
 
+# Before the units, which run it when a job ends.
+- name: Create the metrics directory
+  ansible.builtin.file:
+    path: "{{ restic_metrics_dir }}"
+    state: directory
+    owner: "{{ restic_user }}"
+    mode: "0755"
+  become: true
+
+- name: Install the script that records each job's result
+  ansible.builtin.copy:
+    src: record-result.sh
+    dest: /etc/restic/record-result.sh
+    mode: "0755"
+  become: true
+
 - name: Create the local repo directory
   ansible.builtin.file:
     path: "{{ restic_repo_dir }}"
