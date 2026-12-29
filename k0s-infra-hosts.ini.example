@@ -82,6 +82,7 @@ CHANGEME
 # roles/monitoring_hub: Prometheus (and later Grafana) on loopback, scraping every
 # host whose node_exporter_address is beyond loopback. One host. monitoring_name
 # sets the friendly name used in dashboards (default: the inventory name).
+# monitoring_hub_sites, a JSON list of full URLs, are websites to alert on.
 [monitoring_hub]
 CHANGEME monitoring_name=CHANGEME
 

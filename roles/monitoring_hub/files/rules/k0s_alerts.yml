@@ -1,0 +1,104 @@
+---
+# Copied by k0s/infra roles/monitoring_hub; edits here are overwritten.
+# Tested by files/tests/k0s_alerts_test.yml (promtool test rules).
+#
+# Alertmanager sends every firing alert in one message, one line each: the
+# summary. Summaries and labels leave the house (ntfy), so they stay plain: no
+# addresses, paths or account names.
+groups:
+  - name: k0s_hosts
+    rules:
+      # 1 if any of the host's exporters answers.
+      - record: k0s_host_up
+        expr: max by (host) (up{job=~"node|systemd"})
+      # The same, without the hub, which always reaches itself.
+      - record: k0s_remote_host_up
+        expr: k0s_host_up unless on (host) up{job="prometheus"}
+
+  - name: k0s_alerts
+    rules:
+      # Always firing: proves the path to Alertmanager works. It only ever goes
+      # to Healthchecks.io, never to the phone.
+      - alert: Watchdog
+        expr: vector(1)
+        annotations:
+          summary: The hub is alive.
+
+      - alert: HostDown
+        expr: k0s_remote_host_up == 0
+        for: 30m
+        annotations:
+          summary: "{{ $labels.host }} is unreachable"
+
+      # Every other host at once: the hub's own network is the likelier fault.
+      # Alertmanager then leaves the HostDown alerts out.
+      - alert: NetworkLost
+        expr: max(k0s_remote_host_up) == 0 and count(k0s_remote_host_up) > 1
+        for: 30m
+        annotations:
+          summary: >-
+            No other machine is reachable: the hub may be on the wrong network,
+            or the router is down
+
+      # Only where the exporter that reports the unit answers; otherwise
+      # HostDown or ServicesUnknown says it once. "syncthing@me.service" becomes
+      # "syncthing", and the label with the full name is dropped.
+      - alert: ServiceDown
+        expr: >-
+          max by (host, scope, service) (label_replace(
+            k0s_declared_unit_up == 0
+              and on (host, scope) up{job="systemd"} == 1,
+            "service", "$1", "name", "([^@]+?)(@.*)?([.]service)?"))
+        for: 30m
+        annotations:
+          summary: "{{ $labels.service }} is not running on {{ $labels.host }}"
+
+      - alert: ServicesUnknown
+        expr: up{job="systemd"} == 0 and on (host) k0s_host_up == 1
+        for: 30m
+        annotations:
+          summary: "Can't tell which {{ $labels.scope }} services run on {{ $labels.host }}"
+
+      - alert: SiteDown
+        expr: probe_success{job="site"} == 0
+        for: 30m
+        annotations:
+          summary: "{{ $labels.site }} is not answering"
+
+  - name: k0s_restic_alerts
+    rules:
+      # A run missed while the hub was off happens when it wakes: hence the 30 m.
+      - alert: ResticTooOld
+        expr: >-
+          time() - k0s_restic_last_success_timestamp_seconds{task="backup"} > 26 * 3600
+          or time() - k0s_restic_last_success_timestamp_seconds{task="mirror"} > 50 * 3600
+          or time() - k0s_restic_last_success_timestamp_seconds{task="check"} > 8 * 86400
+        for: 30m
+        annotations:
+          summary: "restic {{ $labels.task }}: last success {{ $value | humanizeDuration }} ago"
+
+      # May mean a damaged repository, so no waiting.
+      - alert: ResticCheckFailed
+        expr: k0s_restic_last_run_success{task="check"} == 0
+        annotations:
+          summary: "restic check failed: the repository may be damaged"
+
+      # Long enough for the next backup to put a single failure right.
+      - alert: ResticFailed
+        expr: k0s_restic_last_run_success{task=~"backup|mirror"} == 0
+        for: 9h
+        annotations:
+          summary: "restic {{ $labels.task }} is failing"
+
+      # Expected (its timer is declared), but it has never recorded a success.
+      - alert: ResticNoData
+        expr: >-
+          label_replace(k0s_declared_unit{name="restic-backup.timer"}, "task", "backup", "", "")
+            unless on (host, task) k0s_restic_last_success_timestamp_seconds
+          or label_replace(k0s_declared_unit{name="restic-offsite.timer"}, "task", "mirror", "", "")
+            unless on (host, task) k0s_restic_last_success_timestamp_seconds
+          or label_replace(k0s_declared_unit{name="restic-check.timer"}, "task", "check", "", "")
+            unless on (host, task) k0s_restic_last_success_timestamp_seconds
+        for: 30m
+        annotations:
+          summary: "restic {{ $labels.task }}: no result recorded"

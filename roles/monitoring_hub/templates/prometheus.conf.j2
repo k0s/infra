@@ -3,4 +3,4 @@
 # (including /etc/prometheus/prometheus.yml) stay untouched.
 [Service]
 EnvironmentFile=
-Environment="ARGS=--config.file={{ monitoring_hub_dir }}/prometheus.yml --web.listen-address={{ monitoring_hub_prometheus_address }}:{{ monitoring_hub_prometheus_port }} --storage.tsdb.path={{ monitoring_hub_prometheus_tsdb_path }} --storage.tsdb.retention.time={{ monitoring_hub_prometheus_retention }}"
+Environment="ARGS=--config.file={{ monitoring_hub_dir }}/prometheus.yml --web.listen-address={{ monitoring_hub_prometheus_address }}:{{ monitoring_hub_prometheus_port }} --web.external-url=http://localhost:{{ monitoring_hub_prometheus_port }} --storage.tsdb.path={{ monitoring_hub_prometheus_tsdb_path }} --storage.tsdb.retention.time={{ monitoring_hub_prometheus_retention }}"

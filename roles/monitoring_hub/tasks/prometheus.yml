@@ -44,17 +44,18 @@
     src: "targets-{{ item }}.yml.j2"
     dest: "{{ monitoring_hub_dir }}/targets/{{ item }}.yml"
     mode: "0644"
-  loop: [node, asp, k0sngin, systemd]
+  loop: [node, asp, k0sngin, systemd, site]
 
 # Rules are read on reload. The declared units come from the inventory and
 # roles/systemd_exporter's systemd_exporter_units.
-- name: Install the unit rules
+- name: Install the unit rules and the alerts
   become: true
   ansible.builtin.copy:
-    src: rules/k0s_units.yml
-    dest: "{{ monitoring_hub_dir }}/rules/k0s_units.yml"
+    src: "rules/{{ item }}"
+    dest: "{{ monitoring_hub_dir }}/rules/{{ item }}"
     mode: "0644"
     validate: promtool check rules %s
+  loop: [k0s_units.yml, k0s_alerts.yml]
   notify: Reload Prometheus
 
 - name: Write the declared units

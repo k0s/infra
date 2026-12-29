@@ -23,7 +23,13 @@ systemd_exporter_units:
       - prometheus-node-exporter.service
       - prometheus-systemd-exporter.service
       - "syncthing@{{ systemd_exporter_login_user }}.service"
-  - {group: monitoring_hub, scope: system, units: [prometheus.service, grafana-server.service]}
+  - group: monitoring_hub
+    scope: system
+    units:
+      - prometheus.service
+      - grafana-server.service
+      - prometheus-alertmanager.service
+      - prometheus-blackbox-exporter.service
   - {group: web_hosts, scope: system, units: [k0sNgin.service]}
   - {group: tunnel_hosts, scope: system, units: [cloudflared.service]}
   - {group: media_hosts, scope: system, units: [navidrome.service]}

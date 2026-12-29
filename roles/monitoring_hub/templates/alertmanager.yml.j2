@@ -1,0 +1,35 @@
+# Rendered by k0s/infra roles/monitoring_hub; edits here are overwritten.
+#
+# The URLs are secrets (whoever has one can read the alerts, or fake a ping), so
+# they are in files of their own.
+route:
+  receiver: phone
+  # No group_by: everything that is wrong arrives as one message.
+  group_wait: 2m
+  group_interval: 5m
+  repeat_interval: 24h
+  routes:
+    - matchers: [alertname="Watchdog"]
+      receiver: heartbeat
+      group_wait: 0s
+      group_interval: 5m
+      repeat_interval: 15m
+
+inhibit_rules:
+  - source_matchers: [alertname="NetworkLost"]
+    target_matchers: [alertname="HostDown"]
+
+receivers:
+  - name: phone
+    webhook_configs:
+      - url_file: {{ monitoring_hub_secrets_dir }}/ntfy-url
+        send_resolved: true
+{% if monitoring_hub_heartbeat_file.stat.exists %}
+  - name: heartbeat
+    webhook_configs:
+      - url_file: {{ monitoring_hub_secrets_dir }}/heartbeat-url
+        send_resolved: false
+{% else %}
+  # {{ monitoring_hub_secrets_dir }}/heartbeat-url does not exist: no pings.
+  - name: heartbeat
+{% endif %}

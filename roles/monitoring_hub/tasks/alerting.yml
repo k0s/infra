@@ -1,0 +1,124 @@
+---
+# Alertmanager, which sends the alerts to the phone through ntfy, and
+# blackbox_exporter, which checks the websites from outside. Both loopback.
+# Drop-ins and configs go in before the packages, which start their services
+# on install. The prometheus group comes with Prometheus, installed before this.
+
+- name: Create the secrets directory
+  become: true
+  ansible.builtin.file:
+    path: "{{ monitoring_hub_secrets_dir }}"
+    state: directory
+    owner: root
+    group: prometheus
+    mode: "0750"
+
+# Whoever knows the topic can read the alerts: it works as a password.
+- name: Generate the ntfy topic (once)
+  become: true
+  ansible.builtin.shell:
+    cmd: umask 077 && openssl rand -hex 12 > {{ monitoring_hub_secrets_dir }}/ntfy-topic
+    creates: "{{ monitoring_hub_secrets_dir }}/ntfy-topic"
+
+# no_log here and below: --diff would print the topic. These two fail under
+# --check on a first dry run, when there is no topic yet.
+- name: Read the ntfy topic
+  become: true
+  ansible.builtin.slurp:
+    src: "{{ monitoring_hub_secrets_dir }}/ntfy-topic"
+  register: monitoring_hub_ntfy_topic
+  no_log: true
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Write the ntfy address
+  become: true
+  ansible.builtin.copy:
+    dest: "{{ monitoring_hub_secrets_dir }}/ntfy-url"
+    content: "{{ monitoring_hub_ntfy_server }}/{{ monitoring_hub_ntfy_topic.content | b64decode | trim }}?\
+      template=yes&title={{ monitoring_hub_ntfy_title | urlencode }}&message={{ monitoring_hub_ntfy_message | urlencode }}"
+    owner: root
+    group: prometheus
+    mode: "0640"
+  no_log: true
+  ignore_errors: "{{ ansible_check_mode }}"
+
+# Optional, and made by hand: the ping address of a Healthchecks.io check.
+- name: Look for a heartbeat address
+  become: true
+  ansible.builtin.stat:
+    path: "{{ monitoring_hub_secrets_dir }}/heartbeat-url"
+  register: monitoring_hub_heartbeat_file
+
+- name: Let Alertmanager read the heartbeat address
+  become: true
+  ansible.builtin.file:
+    path: "{{ monitoring_hub_secrets_dir }}/heartbeat-url"
+    owner: root
+    group: prometheus
+    mode: "0640"
+  when: monitoring_hub_heartbeat_file.stat.exists
+
+- name: Write the Alertmanager config
+  become: true
+  ansible.builtin.template:
+    src: alertmanager.yml.j2
+    dest: "{{ monitoring_hub_dir }}/alertmanager.yml"
+    mode: "0644"
+  notify: Reload Alertmanager
+
+- name: Write the blackbox_exporter config
+  become: true
+  ansible.builtin.copy:
+    src: blackbox.yml
+    dest: "{{ monitoring_hub_dir }}/blackbox.yml"
+    mode: "0644"
+  notify: Reload systemd and restart blackbox_exporter
+
+- name: Create the drop-in directories
+  become: true
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}.service.d"
+    state: directory
+    mode: "0755"
+  loop: [prometheus-alertmanager, prometheus-blackbox-exporter]
+
+- name: Point Alertmanager at the hub's config
+  become: true
+  ansible.builtin.template:
+    src: alertmanager.conf.j2
+    dest: /etc/systemd/system/prometheus-alertmanager.service.d/k0s.conf
+    mode: "0644"
+  notify: Reload systemd and restart Alertmanager
+
+- name: Point blackbox_exporter at the hub's config
+  become: true
+  ansible.builtin.template:
+    src: blackbox.conf.j2
+    dest: /etc/systemd/system/prometheus-blackbox-exporter.service.d/k0s.conf
+    mode: "0644"
+  notify: Reload systemd and restart blackbox_exporter
+
+- name: Install Alertmanager and blackbox_exporter
+  become: true
+  ansible.builtin.apt:
+    name: [prometheus-alertmanager, prometheus-blackbox-exporter]
+    state: present
+    install_recommends: false
+
+# amtool comes with the package. A bad config stops the run here, before the
+# handlers reload it. Fails under --check on a first dry run.
+- name: Check the Alertmanager config
+  ansible.builtin.command: amtool check-config {{ monitoring_hub_dir }}/alertmanager.yml
+  changed_when: false
+  check_mode: false
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Enable and start Alertmanager and blackbox_exporter
+  become: true
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+  loop: [prometheus-alertmanager, prometheus-blackbox-exporter]
+  ignore_errors: "{{ ansible_check_mode }}"

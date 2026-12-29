@@ -12,6 +12,32 @@ The monitoring hub, on hosts in the `monitoring_hub` group (one host).
   `/etc/grafana/admin-password`. Settings by environment in a systemd drop-in;
   `/etc/grafana/grafana.ini` is untouched. Usage reporting and update checks off.
 
+- **Alertmanager** and **blackbox_exporter** (Ubuntu's packages) on `127.0.0.1:9093` and
+  `:9115`: see [Alerts](#alerts).
+
+## Alerts
+
+`files/rules/k0s_alerts.yml` → Alertmanager → [ntfy](https://ntfy.sh) → the phone.
+Everything firing arrives as one message, one line per alert, updated when something new
+breaks or recovers and repeated daily. All rules and their state: `http://localhost:9090/alerts`.
+
+- **What alerts:** a host or a declared unit down, every other host unreachable at once, a
+  site in `monitoring_hub_sites` not answering (each after 30 min), and the restic jobs.
+- **What leaves the house:** ntfy.sh receives each alert's labels and summary. Keep both
+  free of addresses, paths and account names.
+- **Subscribe:** the topic is generated once into `secrets/ntfy-topic`. It works as a
+  password. Read it with `sudo cat /etc/prometheus/k0s/secrets/ntfy-topic` and type it
+  into the ntfy app.
+- **Heartbeat (optional):** put a [Healthchecks.io](https://healthchecks.io) ping address in
+  `secrets/heartbeat-url`, then run the role: the hub pings it about every 15 min while it is
+  up. Nothing else on the hub can tell you that the hub is down.
+- **Pause everything for 2 h** (the heartbeat carries on): `amtool
+  --alertmanager.url=http://localhost:9093 silence add 'alertname=~.+'
+  'alertname!=Watchdog' -d 2h -c maintenance`. `silence query` lists silences,
+  `silence expire <id>` ends one.
+- **Test message:** `amtool --alertmanager.url=http://localhost:9093 alert add Test
+  --annotation=summary="a test"`, delivered after about 2 min. It clears itself after 5.
+
 ## Grafana provisioning
 
 From files, never the UI or the API:
@@ -38,6 +64,7 @@ the inventory, and Prometheus re-reads them on change.
 - `asp`: asp on the hub, over loopback, when the hub is in `asp_hosts`.
 - `k0sngin`: k0sNgin's metrics listener on the hub, over loopback, when the hub
   is in `web_hosts` (`roles/k0sngin_service`).
+- `site`: the pages in `monitoring_hub_sites`, every 2 min through blackbox_exporter.
 - `systemd`: the same hosts' systemd exporters (`roles/systemd_exporter`),
   label `scope` `system` or `user`; user exporters where a host has user services.
 
@@ -55,7 +82,8 @@ each scraped host should run. `files/rules/k0s_units.yml` records
 CI: `promtool test rules roles/monitoring_hub/files/tests/*.yml`. The System story
 dashboard shows it.
 
-`--tags prometheus` or `--tags grafana` applies one part alone.
+`--tags prometheus` (with alerting), `--tags alerting` or `--tags grafana` applies one part
+alone.
 
 ## Check
 

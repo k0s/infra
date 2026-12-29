@@ -49,9 +49,10 @@
 #                      crash_capture_hosts group
 #   monitoring_hub   - Prometheus (loopback) scraping every host's exporters,
 #                      targets generated from the inventory, and Grafana
-#                      (loopback) with provisioned datasource and dashboards;
+#                      (loopback) with provisioned datasource and dashboards,
+#                      and Alertmanager sending alerts to a phone through ntfy;
 #                      applied ONLY to hosts in the monitoring_hub group.
-#                      --tags prometheus or --tags grafana for one part
+#                      --tags prometheus, alerting or grafana for one part
 #   sudoers          - sudo asks for a password, except for commands listed per
 #                      host in the inventory; leaves the docker and lxd groups
 #                      (every host). Read roles/sudoers/tasks/main.yml first

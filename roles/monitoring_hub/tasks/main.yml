@@ -3,6 +3,10 @@
   ansible.builtin.import_tasks: prometheus.yml
   tags: [prometheus]
 
+- name: Alerting
+  ansible.builtin.import_tasks: alerting.yml
+  tags: [prometheus, alerting]
+
 - name: Grafana
   ansible.builtin.import_tasks: grafana.yml
   tags: [grafana]
