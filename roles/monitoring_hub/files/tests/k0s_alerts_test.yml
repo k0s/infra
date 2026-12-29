@@ -1,0 +1,155 @@
+---
+# promtool test rules roles/monitoring_hub/files/tests/k0s_alerts_test.yml
+rule_files:
+  - ../rules/k0s_units.yml
+  - ../rules/k0s_alerts.yml
+evaluation_interval: 1m
+tests:
+  - name: one host down, and one service down on a host that answers
+    interval: 1m
+    input_series:
+      - {series: 'up{job="prometheus", host="hub"}', values: '1x60'}
+      - {series: 'up{job="node", host="hub"}', values: '1x60'}
+      - {series: 'up{job="systemd", host="hub", scope="system"}', values: '1x60'}
+      - {series: 'up{job="node", host="a"}', values: '0x60'}
+      - {series: 'up{job="systemd", host="a", scope="system"}', values: '0x60'}
+      - {series: 'up{job="node", host="b"}', values: '1x60'}
+      - {series: 'up{job="systemd", host="b", scope="system"}', values: '1x60'}
+      - {series: 'k0s_declared_unit{host="a", name="x.service", scope="system"}', values: '1x60'}
+      - {series: 'k0s_declared_unit{host="b", name="x.service", scope="system"}', values: '1x60'}
+      - {series: 'k0s_declared_unit{host="b", name="sync@me.service", scope="system"}', values: '1x60'}
+      - {series: 'k0s_declared_unit{host="b", name="t.timer", scope="system"}', values: '1x60'}
+      - {series: 'systemd_unit_state{host="b", name="x.service", scope="system", state="active"}', values: '1x60'}
+      - {series: 'systemd_unit_state{host="b", name="sync@me.service", scope="system", state="active"}', values: '0x60'}
+    alert_rule_test:
+      - {eval_time: 29m, alertname: HostDown, exp_alerts: []}
+      - {eval_time: 29m, alertname: ServiceDown, exp_alerts: []}
+      - eval_time: 31m
+        alertname: HostDown
+        exp_alerts:
+          - exp_labels: {host: a}
+            exp_annotations: {summary: a is unreachable}
+      # Host a's units are not listed one by one, and the account name is gone.
+      - eval_time: 31m
+        alertname: ServiceDown
+        exp_alerts:
+          - exp_labels: {host: b, scope: system, service: sync}
+            exp_annotations: {summary: sync is not running on b}
+          - exp_labels: {host: b, scope: system, service: t.timer}
+            exp_annotations: {summary: t.timer is not running on b}
+      - {eval_time: 60m, alertname: NetworkLost, exp_alerts: []}
+      - {eval_time: 60m, alertname: ServicesUnknown, exp_alerts: []}
+
+  - name: a restart, or a short outage, stays quiet
+    interval: 1m
+    input_series:
+      - {series: 'up{job="prometheus", host="hub"}', values: '1x60'}
+      - {series: 'up{job="node", host="a"}', values: '1x5 0x20 1x35'}
+      - {series: 'up{job="systemd", host="b", scope="system"}', values: '1x60'}
+      - {series: 'k0s_declared_unit{host="b", name="x.service", scope="system"}', values: '1x60'}
+      - {series: 'systemd_unit_state{host="b", name="x.service", scope="system", state="active"}', values: '1x5 0x20 1x35'}
+    alert_rule_test:
+      - {eval_time: 26m, alertname: HostDown, exp_alerts: []}
+      - {eval_time: 26m, alertname: ServiceDown, exp_alerts: []}
+
+  - name: every other host unreachable
+    interval: 1m
+    input_series:
+      - {series: 'up{job="prometheus", host="hub"}', values: '1x60'}
+      - {series: 'up{job="node", host="hub"}', values: '1x60'}
+      - {series: 'up{job="node", host="a"}', values: '0x60'}
+      - {series: 'up{job="node", host="b"}', values: '0x60'}
+    alert_rule_test:
+      - eval_time: 31m
+        alertname: NetworkLost
+        exp_alerts:
+          - exp_annotations:
+              summary: >-
+                No other machine is reachable: the hub may be on the wrong network,
+                or the router is down
+
+  - name: the services exporter is down on a host that answers
+    interval: 1m
+    input_series:
+      - {series: 'up{job="node", host="a"}', values: '1x60'}
+      - {series: 'up{job="systemd", host="a", scope="user"}', values: '0x60'}
+      - {series: 'k0s_declared_unit{host="a", name="x.service", scope="user"}', values: '1x60'}
+    alert_rule_test:
+      - {eval_time: 60m, alertname: ServiceDown, exp_alerts: []}
+      - eval_time: 31m
+        alertname: ServicesUnknown
+        exp_alerts:
+          - exp_labels: {job: systemd, host: a, scope: user}
+            exp_annotations: {summary: "Can't tell which user services run on a"}
+
+  - name: the website
+    interval: 1m
+    input_series:
+      - {series: 'probe_success{job="site", instance="https://x.org/", site="x.org"}', values: '1x5 0x60'}
+    alert_rule_test:
+      - {eval_time: 34m, alertname: SiteDown, exp_alerts: []}
+      - eval_time: 40m
+        alertname: SiteDown
+        exp_alerts:
+          - exp_labels: {job: site, instance: "https://x.org/", site: x.org}
+            exp_annotations: {summary: x.org is not answering}
+
+  # Test time starts at 0, so a success at 0 is as old as the clock.
+  - name: restic too old
+    interval: 1m
+    input_series:
+      - {series: 'k0s_restic_last_success_timestamp_seconds{task="backup"}', values: '0x11700'}
+      - {series: 'k0s_restic_last_success_timestamp_seconds{task="mirror"}', values: '0x11700'}
+      - {series: 'k0s_restic_last_success_timestamp_seconds{task="check"}', values: '0x11700'}
+    alert_rule_test:
+      - {eval_time: 26h, alertname: ResticTooOld, exp_alerts: []}
+      - eval_time: 27h
+        alertname: ResticTooOld
+        exp_alerts:
+          - exp_labels: {task: backup}
+            exp_annotations: {summary: "restic backup: last success 1d 3h 0m 0s ago"}
+      - eval_time: 51h
+        alertname: ResticTooOld
+        exp_alerts:
+          - exp_labels: {task: backup}
+            exp_annotations: {summary: "restic backup: last success 2d 3h 0m 0s ago"}
+          - exp_labels: {task: mirror}
+            exp_annotations: {summary: "restic mirror: last success 2d 3h 0m 0s ago"}
+      - eval_time: 193h
+        alertname: ResticTooOld
+        exp_alerts:
+          - exp_labels: {task: backup}
+            exp_annotations: {summary: "restic backup: last success 8d 1h 0m 0s ago"}
+          - exp_labels: {task: mirror}
+            exp_annotations: {summary: "restic mirror: last success 8d 1h 0m 0s ago"}
+          - exp_labels: {task: check}
+            exp_annotations: {summary: "restic check: last success 8d 1h 0m 0s ago"}
+
+  - name: restic failures, and a job that never recorded a success
+    interval: 1m
+    input_series:
+      - {series: 'k0s_restic_last_run_success{host="hub", task="check"}', values: '0x700'}
+      - {series: 'k0s_restic_last_run_success{host="hub", task="backup"}', values: '0x700'}
+      - {series: 'k0s_restic_last_run_success{host="hub", task="mirror"}', values: '0x479 1x220'}
+      - {series: 'k0s_restic_last_success_timestamp_seconds{host="hub", task="check"}', values: '0x700'}
+      - {series: 'k0s_restic_last_success_timestamp_seconds{host="hub", task="backup"}', values: '0x700'}
+      - {series: 'k0s_declared_unit{host="hub", name="restic-backup.timer", scope="system"}', values: '1x700'}
+      - {series: 'k0s_declared_unit{host="hub", name="restic-check.timer", scope="system"}', values: '1x700'}
+      - {series: 'k0s_declared_unit{host="hub", name="restic-offsite.timer", scope="system"}', values: '1x700'}
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: ResticCheckFailed
+        exp_alerts:
+          - exp_labels: {host: hub, task: check}
+            exp_annotations: {summary: "restic check failed: the repository may be damaged"}
+      - {eval_time: 8h, alertname: ResticFailed, exp_alerts: []}
+      - eval_time: 10h
+        alertname: ResticFailed
+        exp_alerts:
+          - exp_labels: {host: hub, task: backup}
+            exp_annotations: {summary: restic backup is failing}
+      - eval_time: 1h
+        alertname: ResticNoData
+        exp_alerts:
+          - exp_labels: {host: hub, scope: system, name: restic-offsite.timer, task: mirror}
+            exp_annotations: {summary: "restic mirror: no result recorded"}

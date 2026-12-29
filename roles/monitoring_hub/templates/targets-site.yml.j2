@@ -1,0 +1,7 @@
+# Rendered by k0s/infra roles/monitoring_hub from monitoring_hub_sites.
+{% for url in monitoring_hub_sites %}
+- targets: ["{{ url }}"]
+  labels: {site: "{{ url | urlsplit('hostname') }}"}
+{% else %}
+[]
+{% endfor %}

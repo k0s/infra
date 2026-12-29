@@ -17,6 +17,26 @@ monitoring_hub_k0sngin_port: 9180
 # the hub itself, which scrapes its own exporters over loopback.
 monitoring_hub_loopback: ["127.0.0.1", "localhost", "::1"]
 
+# Alertmanager and blackbox_exporter, loopback like Prometheus.
+monitoring_hub_alertmanager_address: 127.0.0.1
+monitoring_hub_alertmanager_port: 9093
+monitoring_hub_blackbox_address: 127.0.0.1
+monitoring_hub_blackbox_port: 9115
+monitoring_hub_secrets_dir: "{{ monitoring_hub_dir }}/secrets"
+
+# Websites to check, as full URLs. Set it in the untracked inventory or vars.
+monitoring_hub_sites: []
+
+# ntfy renders these over what Alertmanager posts (?template=yes): one line per
+# alert, then what recovered since the last message. ntfy turns a bare \n into a
+# line break before it reads the template, so it must stay outside the quotes.
+monitoring_hub_ntfy_server: https://ntfy.sh
+monitoring_hub_ntfy_title: >-
+  {{ '{{if eq .status "resolved"}}Home: all clear{{else}}Home: something is wrong{{end}}' }}
+monitoring_hub_ntfy_message: >-
+  {{ '{{range .alerts}}{{if eq .status "firing"}}- {{.annotations.summary}}\n{{end}}{{end}}'
+     ~ '{{range .alerts}}{{if eq .status "resolved"}}No longer: {{.annotations.summary}}\n{{end}}{{end}}' }}
+
 # Grafana, from Grafana's apt repo. The key is pinned by checksum: if the file
 # changes (Grafana extends its expiry, 2027-08-22, or rotates it), the run stops
 # at the key until the new file is checked and the checksum updated.

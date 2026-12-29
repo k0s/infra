@@ -6,6 +6,11 @@ global:
 rule_files:
   - {{ monitoring_hub_dir }}/rules/*.yml
 
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["{{ monitoring_hub_alertmanager_address }}:{{ monitoring_hub_alertmanager_port }}"]
+
 scrape_configs:
   - job_name: prometheus
     static_configs:
@@ -30,3 +35,17 @@ scrape_configs:
   - job_name: systemd
     file_sd_configs:
       - files: ["{{ monitoring_hub_dir }}/targets/systemd.yml"]
+
+  # The websites, through blackbox_exporter, which fetches the page named by
+  # `target`. Under Prometheus's 5 min staleness limit, and light on the site.
+  - job_name: site
+    scrape_interval: 2m
+    scrape_timeout: 20s
+    metrics_path: /probe
+    params: {module: [site]}
+    file_sd_configs:
+      - files: ["{{ monitoring_hub_dir }}/targets/site.yml"]
+    relabel_configs:
+      - {source_labels: [__address__], target_label: __param_target}
+      - {source_labels: [__address__], target_label: instance}
+      - {target_label: __address__, replacement: "{{ monitoring_hub_blackbox_address }}:{{ monitoring_hub_blackbox_port }}"}

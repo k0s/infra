@@ -215,6 +215,119 @@
       }
     },
     {
+      "id": 9,
+      "type": "table",
+      "title": "Alerts",
+      "description": "What is wrong now. Pending: seen, but still within its grace period, so not sent. All configured alerts: Prometheus, /alerts.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "k0s-prometheus"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "k0s-prometheus"
+          },
+          "expr": "max by (alertstate, alertname, host, service, task, site) (ALERTS{alertname!=\"Watchdog\"})",
+          "refId": "A",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value": true
+            },
+            "indexByName": {
+              "alertstate": 0,
+              "alertname": 1,
+              "host": 2,
+              "service": 3,
+              "task": 4,
+              "site": 5
+            },
+            "renameByName": {
+              "alertstate": "State",
+              "alertname": "Alert",
+              "host": "Host",
+              "service": "Service",
+              "task": "Job",
+              "site": "Site"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "nothing wrong",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "State"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "firing": {
+                        "color": "red",
+                        "index": 0
+                      },
+                      "pending": {
+                        "color": "yellow",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      }
+    },
+    {
       "id": 6,
       "type": "row",
       "title": "Backups",

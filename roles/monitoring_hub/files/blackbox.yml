@@ -1,0 +1,12 @@
+---
+# Copied by k0s/infra roles/monitoring_hub; edits here are overwritten.
+modules:
+  # The page loads over HTTPS with a 2xx, redirects followed.
+  site:
+    prober: http
+    timeout: 15s
+    http:
+      preferred_ip_protocol: ip4
+      fail_if_not_ssl: true
+      headers:
+        User-Agent: k0s-site-check
