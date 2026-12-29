@@ -4,4 +4,4 @@
 # the package's conffile stays untouched and upgrades stay unattended.
 [Service]
 EnvironmentFile=
-Environment="ARGS=--web.listen-address={{ node_exporter_address }}:{{ node_exporter_port }}"
+Environment="ARGS=--web.listen-address={{ node_exporter_address }}:{{ node_exporter_port }}{% for dir in node_exporter_textfile_dirs %} --collector.textfile.directory={{ dir }}{% endfor %}"

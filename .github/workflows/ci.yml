@@ -21,6 +21,8 @@ jobs:
         run: ansible-lint
       - name: Syntax check highstate.yml
         run: ansible-playbook highstate.yml -i localhost.ini --syntax-check
+      - name: Restic result recording
+        run: tests/restic-record-result.sh
       - name: Prometheus rule unit tests
         run: |
           sudo apt-get update

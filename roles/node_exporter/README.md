@@ -8,6 +8,8 @@ Prometheus's host metrics exporter, on every host.
 - Configured by a systemd drop-in (`prometheus-node-exporter.service.d/k0s.conf`),
   written before the package is installed, so it never listens more widely than set.
   The package's `/etc/default` file is not edited.
+- Also serves the `*.prom` files in `node_exporter_textfile_dirs`: the package's own
+  directory, and on `backup_hosts` the results of `roles/restic`'s jobs.
 - No authentication: host details are readable by anyone who can reach the port.
 
 ## Check

@@ -6,3 +6,4 @@ User={{ restic_user }}
 Type=oneshot
 EnvironmentFile=/etc/restic/backup.env
 ExecStart=/usr/bin/restic check
+ExecStopPost=-/etc/restic/record-result.sh check {{ restic_metrics_dir }}
