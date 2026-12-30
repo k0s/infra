@@ -10,14 +10,10 @@ k0sngin_service_metrics_port: 9180
 # ~/web/k0s-infra-vars.yml (see k0s-infra-vars.yml.example). It's host
 # account data, not generic logic; the role fails fast if it's missing.
 
-# The application checkout the unit runs from. Cloned if absent, and by default
-# never updated: on a host where someone develops in this checkout, the role must
-# not move its branch, and deploying a new version is a separate step.
+# The application checkout the unit runs from. Every run brings it to the latest
+# main, and stops if it has uncommitted changes or unpushed commits on main.
 k0sngin_service_src: "{{ ansible_facts.env.HOME }}/src/k0sNgin"
 k0sngin_service_repo: https://github.com/k0s/k0sNgin.git
-# Set true, per host in the untracked inventory, on hosts that only run k0sNgin:
-# each run then updates the checkout to the latest main and restarts if it moved.
-k0sngin_service_update: false
 
 # uv builds the virtualenv from the repo's uv.lock (`uv sync --frozen`). It is
 # fetched as a pinned release and checked against its published SHA-256, into

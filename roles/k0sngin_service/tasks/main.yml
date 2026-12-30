@@ -6,24 +6,14 @@
 # wherever this repo is actually cloned (infra_repo_path), rather than the old
 # hardcoded ~/web/ansible/links.json path.
 #
-# It also installs the application the unit runs, if it is missing: without
-# it the unit crash-loops with status=203/EXEC (found 2026-10-12 on two hosts
-# that had the unit but no checkout). An existing checkout or virtualenv is left
-# alone, so this never redeploys or moves a dev branch -- unless the host sets
-# k0sngin_service_update, and then every run brings it to the latest main.
+# It also installs the application the unit runs, and every run brings it to the
+# latest main: without the checkout the unit crash-loops with status=203/EXEC
+# (found 2026-10-12 on two hosts). So merging to k0sNgin's main is what releases
+# it. A checkout on another branch is switched to main; the branch is kept.
 
-- name: Check for the k0sNgin virtualenv
-  ansible.builtin.stat:
-    path: "{{ k0sngin_service_venv }}/bin/uvicorn"
-  register: k0sngin_service_venv_check
-
-# These download or build, so they are skipped under --check (get_url would not
-# fetch, and the steps after it would fail on the missing file). A dry run shows
-# them as skipped on a host that needs the install.
-- name: Get uv and the k0sNgin application
-  when:
-    - not k0sngin_service_venv_check.stat.exists or k0sngin_service_update | bool
-    - not ansible_check_mode
+# Skipped under --check: get_url would not fetch, and unpacking would then fail.
+- name: Get uv
+  when: not ansible_check_mode
   block:
     - name: Create the uv directory
       ansible.builtin.file:
@@ -45,37 +35,35 @@
         remote_src: true
         creates: "{{ k0sngin_service_uv_dir }}/uv-{{ k0sngin_service_uv_target }}/uv"
 
-    - name: Clone k0sNgin (only if absent)
-      ansible.builtin.git:
-        repo: "{{ k0sngin_service_repo }}"
-        dest: "{{ k0sngin_service_src }}"
-        version: main
-        update: false
+# The update below resets main to origin's, which would silently drop commits
+# that exist only here. With no checkout yet, this prints nothing and passes.
+- name: Check for commits on main that were never pushed
+  ansible.builtin.command: # noqa: command-instead-of-module
+    cmd: git -C {{ k0sngin_service_src | quote }} log --oneline main --not --remotes=origin
+  register: k0sngin_service_unpushed
+  changed_when: false
+  check_mode: false
+  failed_when: k0sngin_service_unpushed.stdout | length > 0
 
-# Fails, rather than overwrite, if the checkout has local changes. Runs under
-# --check too, where it reports whether there is a newer version.
-- name: Update k0sNgin to the latest main
+# Fails, rather than overwrite, if the checkout has uncommitted changes. Runs
+# under --check too, where it reports whether there is a newer version.
+- name: Bring k0sNgin to the latest main
   ansible.builtin.git:
     repo: "{{ k0sngin_service_repo }}"
     dest: "{{ k0sngin_service_src }}"
     version: main
     force: false
-  when:
-    - k0sngin_service_update | bool
-    - k0sngin_service_venv_check.stat.exists
   notify: Reload systemd and restart k0sNgin
 
-# Every run on a host that updates, so that a run which stopped after the
-# update above is finished by the next one. uv changes nothing if in step.
+# Every run, so that one which stopped after the update above is finished by the
+# next. uv changes nothing if the virtualenv is already in step.
 - name: Build the virtualenv from uv.lock
   ansible.builtin.command:
     cmd: "{{ k0sngin_service_uv_dir }}/uv-{{ k0sngin_service_uv_target }}/uv sync --frozen"
     chdir: "{{ k0sngin_service_src }}"
   register: k0sngin_service_sync
   changed_when: k0sngin_service_sync.stderr is search('(?m)^(Installed|Uninstalled) ')
-  when:
-    - not k0sngin_service_venv_check.stat.exists or k0sngin_service_update | bool
-    - not ansible_check_mode
+  when: not ansible_check_mode
   notify: Reload systemd and restart k0sNgin
 
 - name: Render k0sNgin systemd service
@@ -92,3 +80,8 @@
     name: k0sNgin
     enabled: true
     state: started
+
+# Now, not at the end of the play: until it restarts, the service may be running
+# new code without its new dependencies, and a later role failing would leave it so.
+- name: Restart now if anything changed
+  ansible.builtin.meta: flush_handlers
