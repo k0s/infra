@@ -45,12 +45,11 @@ initramfs of a machine with an encrypted root, where a bad image is a host that
 will neither boot nor unlock — apply it with a working display attached and
 reboot once to confirm before relying on it.
 
-**Scope boundary worth knowing:** this repo does not install the k0sNgin
-*application* — that playbook (`install_k0sNgin.yaml`, clone + `uv sync`)
-lives in the [k0sNgin](https://github.com/k0s/k0sNgin) repo's own
-`infra/ansible/`, since a project's deployment playbook belongs with the
-project. `roles/k0sngin_service` here only wires up the *host-level* systemd
-service once the app is already installed.
+**k0sNgin is kept at its latest `main`:** `roles/k0sngin_service` clones the
+[k0sNgin](https://github.com/k0s/k0sNgin) application if it's missing, updates it on
+every run, and wires up its systemd service. So merging to k0sNgin's `main` is what
+releases it. The role stops, rather than overwrite, if the checkout has uncommitted
+changes or unpushed commits on `main`.
 
 ## Host-specific / private config
 
